@@ -3,8 +3,6 @@ import { ACCESS_TOKEN } from '../constants'
 import { getConfig, onUpdateConfig } from 'config'
 import { assertSessionUser } from 'utils/sessionUser'
 
-const REFRESH_TOKEN_URL = '/auth/refresh/'
-
 const apiBackend = axios.create({
   baseURL: getConfig().system.backendUrl,
   headers: {
@@ -39,9 +37,7 @@ apiBackend.interceptors.request.use((config) => {
   return config
 })
 
-// une 403 sur /auth/refresh/ signifie que l'access token a expiré, les autres 403 sont des refus de droits
-const isSessionLost = (error: AxiosError) =>
-  error.response?.status === 401 || (error.response?.status === 403 && !!error.config?.url?.includes(REFRESH_TOKEN_URL))
+const isSessionLost = (error: AxiosError) => error.response?.status === 401
 
 apiBackend.interceptors.response.use(
   (response) => {
