@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { buildRequest } from 'utils/cohortCreation'
 import { CriteriaType } from 'types/requestCriterias'
-import { CriteriaGroup, CriteriaGroupType, TemporalConstraintsType } from 'types'
+import { CriteriaGroup, CriteriaGroupType, TemporalConstraintsKind, TemporalConstraintsType } from 'types'
 import { Hierarchy } from 'types/hierarchy'
 import { ScopeElement } from 'types/scope'
 
@@ -139,5 +139,43 @@ describe('cohortCreation.buildRequest - critère de Biologie', () => {
     expect(criterion.resourceType).toBe('Observation')
     expect(criterion.patientAge).toBeUndefined()
     expect(criterion.filterFhir).not.toContain('encounter.')
+  })
+})
+
+describe('cohortCreation.buildRequest - contrainte « même séjour » globale', () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const crit = (id: number, type: CriteriaType): any => ({
+    id,
+    type,
+    title: `c${id}`,
+    isInclusive: true,
+    occurrence: { value: 1, comparator: '>=' }
+  })
+  const sameEncounterAll = [
+    { idList: ['All'], constraintType: TemporalConstraintsKind.SAME_ENCOUNTER }
+  ] as TemporalConstraintsType[]
+
+  it('exclut la Biologie et remplace All par les ids des critères avec séjour', async () => {
+    const criteria = [crit(1, CriteriaType.OBSERVATION), crit(2, CriteriaType.ENCOUNTER), crit(3, CriteriaType.ENCOUNTER)]
+    const json = JSON.parse(
+      await buildRequest([population({ cohort_id: 'c1' })], criteria, [rootGroup([1, 2, 3])], sameEncounterAll)
+    )
+    expect(json.request.temporalConstraints).toEqual([{ idList: [2, 3], constraintType: 'sameEncounter' }])
+  })
+
+  it('supprime la contrainte quand il reste moins de 2 critères avec séjour', async () => {
+    const criteria = [crit(1, CriteriaType.OBSERVATION), crit(2, CriteriaType.ENCOUNTER)]
+    const json = JSON.parse(
+      await buildRequest([population({ cohort_id: 'c1' })], criteria, [rootGroup([1, 2])], sameEncounterAll)
+    )
+    expect(json.request.temporalConstraints).toEqual([])
+  })
+
+  it('ne modifie pas une contrainte All sur les épisodes de soin', async () => {
+    const constraints = [
+      { idList: ['All'], constraintType: TemporalConstraintsKind.SAME_EPISODE_OF_CARE }
+    ] as TemporalConstraintsType[]
+    const json = JSON.parse(await buildRequest([population({ cohort_id: 'c1' })], [], [rootGroup([])], constraints))
+    expect(json.request.temporalConstraints[0].idList).toEqual(['All'])
   })
 })

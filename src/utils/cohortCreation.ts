@@ -19,7 +19,14 @@
  */
 
 import services from 'services/aphp'
-import { CriteriaGroup, TemporalConstraintsType, CriteriaItemType, CriteriaGroupType } from 'types'
+import {
+  CriteriaGroup,
+  TemporalConstraintsType,
+  TemporalConstraintsKind,
+  CriteriaItemType,
+  CriteriaGroupType
+} from 'types'
+import { CRITERIA_TYPES_WITHOUT_STAY } from 'utils/temporalConstraints'
 
 import { LabelObject } from 'types/searchCriterias'
 import {
@@ -537,11 +544,23 @@ export async function buildRequest(
   const mainCriteriaGroups = criteriaGroup.find(({ id }) => id === 0)
   let request: RequeteurGroupType | undefined = undefined
   if (mainCriteriaGroups) {
+    const stayConstraintKinds = [TemporalConstraintsKind.SAME_ENCOUNTER, TemporalConstraintsKind.DIFFERENT_ENCOUNTER]
+    const expandStayConstraintAll = (constraint: TemporalConstraintsType): TemporalConstraintsType | null => {
+      if (!stayConstraintKinds.includes(constraint.constraintType) || constraint.idList[0] !== 'All') return constraint
+      const idList = mainCriteriaGroups.criteriaIds.filter((id) => {
+        const criterion = selectedCriteria.find((selected) => selected.id === id)
+        return !criterion || !CRITERIA_TYPES_WITHOUT_STAY.includes(criterion.type)
+      })
+      return idList.length >= 2 ? { ...constraint, idList } : null
+    }
     const baseGroup = {
       _id: 0,
       isInclusive: !!mainCriteriaGroups.isInclusive,
       criteria: exploreCriteriaGroup(mainCriteriaGroups.criteriaIds),
-      temporalConstraints: temporalConstraints.filter(({ constraintType }) => constraintType !== 'none')
+      temporalConstraints: temporalConstraints
+        .filter(({ constraintType }) => constraintType !== 'none')
+        .map(expandStayConstraintAll)
+        .filter((constraint): constraint is TemporalConstraintsType => constraint !== null)
     }
     if (mainCriteriaGroups.type === CriteriaGroupType.N_AMONG_M)
       request = {
