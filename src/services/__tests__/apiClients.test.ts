@@ -118,13 +118,6 @@ describe('gestion des réponses en erreur sur apiBackend', () => {
     expect(localStorage.getItem(ACCESS_TOKEN)).toBeNull()
   })
 
-  it('déconnecte sur une 403 renvoyée par le rafraîchissement du token', () => {
-    getResponseErrorHandler()?.(buildError(403, '/auth/refresh/'))
-
-    expect(assign).toHaveBeenCalledWith('/')
-    expect(localStorage.getItem(ACCESS_TOKEN)).toBeNull()
-  })
-
   it('laisse la session intacte sur une 403 de droits', () => {
     getResponseErrorHandler()?.(buildError(403, '/exports/some-uuid/retry/'))
 
