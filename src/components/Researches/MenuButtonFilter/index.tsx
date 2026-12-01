@@ -40,6 +40,14 @@ const MenuButtonFilter = (props: MenuButtonFilterProps) => {
     }
   }
 
+  const onOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setInnerStartDate(startDate)
+    setInnerEndDate(endDate)
+    setIsStartIncomplete(false)
+    setIsEndIncomplete(false)
+    setAnchorEl(event.currentTarget)
+  }
+
   const onConfirm = () => {
     onChangeStartDate(innerStartDate)
     onChangeEndDate(innerEndDate)
@@ -48,7 +56,7 @@ const MenuButtonFilter = (props: MenuButtonFilterProps) => {
 
   return (
     <>
-      <Button startIcon={<DateRangeIcon />} onClick={(e) => setAnchorEl(e.currentTarget)} width="fit-content" small>
+      <Button startIcon={<DateRangeIcon />} onClick={onOpen} width="fit-content" small>
         {getLabel(startDate, endDate)}
       </Button>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={() => setAnchorEl(null)} className={classes.dateFilterMenu}>
