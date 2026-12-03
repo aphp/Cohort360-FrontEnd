@@ -26,6 +26,9 @@ vi.mock('services/aphp/serviceExportCohort', () => ({
   postExportCohort: (...a: any[]) => postExportCohort(...a)
 }))
 
+let exportPurposeEnabled = true
+vi.mock('hooks/exports/useExportPurposeEnabled', () => ({ default: () => exportPurposeEnabled }))
+
 vi.mock('pages/ExportRequest/components/exportUtils', () => ({
   sortTables: (t: unknown[]) => t
 }))
@@ -47,6 +50,7 @@ const flushPromises = () => act(async () => {})
 
 beforeEach(() => {
   vi.clearAllMocks()
+  exportPurposeEnabled = true
   fetchExportPurposePrefill.mockReset()
   fetchExportPurposePrefill.mockResolvedValue(null)
   fetchExportableCohorts.mockReset()
@@ -364,5 +368,51 @@ describe('ExportForm, changement de cohorte', () => {
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: /Finalité de l'export/ })).toHaveTextContent('Recherche multicentrique')
     )
+  })
+})
+
+describe('ExportForm, saisie de la finalité désactivée', () => {
+  const cohort = { uuid: 'c1', group_id: 'g1', name: 'Cohorte' }
+
+  const renderMotifForm = async () => {
+    exportPurposeEnabled = false
+    fetchExportableCohorts.mockResolvedValue([cohort] as never)
+    renderForm('/export?groupId=g1')
+    return await screen.findByLabelText(/Motif de l'export/)
+  }
+
+  const confirmButton = () => screen.getByRole('button', { name: 'Confirmer' })
+
+  it('affiche le motif de l’export à la place de la finalité, sans préremplissage', async () => {
+    await renderMotifForm()
+    await flushPromises()
+    expect(screen.queryByRole('combobox', { name: /Finalité de l'export/ })).not.toBeInTheDocument()
+    expect(fetchExportPurposePrefill).not.toHaveBeenCalled()
+  })
+
+  it('exige un motif d’au moins 10 caractères', async () => {
+    const motif = await renderMotifForm()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Je reconnais avoir lu/ }))
+    expect(confirmButton()).toBeDisabled()
+
+    fireEvent.change(motif, { target: { value: 'court' } })
+    expect(confirmButton()).toBeDisabled()
+    expect(screen.getByText(/ce motif doit contenir au moins 10 caractères/)).toBeInTheDocument()
+
+    fireEvent.change(motif, { target: { value: 'Étude de cohorte' } })
+    expect(confirmButton()).toBeEnabled()
+    expect(screen.queryByText(/ce motif doit contenir au moins 10 caractères/)).not.toBeInTheDocument()
+  })
+
+  it('envoie le motif sans finalité', async () => {
+    const motif = await renderMotifForm()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Je reconnais avoir lu/ }))
+    fireEvent.change(motif, { target: { value: 'Étude de cohorte' } })
+    fireEvent.click(confirmButton())
+
+    await waitFor(() => expect(postExportCohort).toHaveBeenCalled(), { timeout: 2000 })
+    const payload = postExportCohort.mock.calls[0][0]
+    expect(payload).toEqual(expect.objectContaining({ motivation: 'Étude de cohorte' }))
+    expect(payload).not.toHaveProperty('purpose')
   })
 })
