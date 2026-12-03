@@ -50,6 +50,7 @@ import { ExportProjectDetails, ExportPurpose, TableSetting, TableInfo } from 'ty
 import { useNavigate, useSearchParams } from 'react-router'
 import { sortTables } from 'pages/ExportRequest/components/exportUtils'
 import { useDebounceAction } from 'hooks/useDebounceAction'
+import useExportPurposeEnabled from 'hooks/exports/useExportPurposeEnabled'
 
 import { getConfig } from 'config'
 
@@ -98,7 +99,8 @@ const errorTablesInitialState: ErrorTables = [
  *
  * Features:
  * - Cohort selection (from URL parameter or dropdown)
- * - Export purpose selection, with the project details for internal research
+ * - Export purpose selection, with the project details for internal research (features.exportPurpose),
+ *   or the free-text motivation while the flag is off
  * - File format selection (CSV/Excel)
  * - Table selection with column filtering
  * - FHIR resource filtering
@@ -119,6 +121,8 @@ const ExportForm: React.FC = () => {
   const [exportTableList, setExportTableList] = useState<TableInfo[] | null>(null)
   const [compatibilitiesTables, setCompatibilitiesTables] = useState<string[] | null>(null)
   const [conditions, setConditions] = useState<boolean>(false)
+  const exportPurposeEnabled = useExportPurposeEnabled()
+  const [motivation, setMotivation] = useState<string | null>(null)
   const [purpose, setPurpose] = useState<ExportPurpose | null>(null)
   const [projectDetails, setProjectDetails] = useState<ExportProjectDetails>(EMPTY_PROJECT_DETAILS)
   const [incompleteDates, setIncompleteDates] = useState({ start_date: false, end_date: false })
@@ -241,7 +245,7 @@ const ExportForm: React.FC = () => {
       setIncompleteDates({ start_date: false, end_date: false })
     }
     previousCohortUuid.current = cohortUuid
-    if (!cohortUuid) return
+    if (!cohortUuid || !exportPurposeEnabled) return
     let cancelled = false
     const prefillPurpose = async () => {
       const prefill = await fetchExportPurposePrefill(cohortUuid)
@@ -253,7 +257,7 @@ const ExportForm: React.FC = () => {
     return () => {
       cancelled = true
     }
-  }, [exportCohort?.uuid])
+  }, [exportCohort?.uuid, exportPurposeEnabled])
 
   useEffect(() => {
     if (oneFile) {
@@ -366,8 +370,12 @@ const ExportForm: React.FC = () => {
   const handleSubmitPayload = async () => {
     const response = await postExportCohort({
       cohortId: exportCohort ?? { uuid: '' },
-      purpose: purpose as ExportPurpose,
-      projectDetails: toProjectDetailsPayload(purpose as ExportPurpose, projectDetails),
+      ...(exportPurposeEnabled
+        ? {
+            purpose: purpose as ExportPurpose,
+            projectDetails: toProjectDetailsPayload(purpose as ExportPurpose, projectDetails)
+          }
+        : { motivation: motivation ?? '' }),
       group_tables: oneFile,
       outputFormat: exportTypeFile,
       tables: tablesSettings
@@ -392,6 +400,12 @@ const ExportForm: React.FC = () => {
 
   const debouncedSubmitPayload = useDebounceAction(handleSubmitPayload, 500)
 
+  const handleChangeMotivation = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setMotivation(e.target.value.length === 0 ? null : e.target.value)
+  }
+
+  const motivationError = motivation !== null && motivation.length < 10
+
   const handleChangePurpose = (newPurpose: ExportPurpose) => {
     purposeTouched.current = true
     setPurpose(newPurpose)
@@ -413,6 +427,8 @@ const ExportForm: React.FC = () => {
     projectDetails,
     incompleteDates.start_date || incompleteDates.end_date
   )
+
+  const reasonComplete = exportPurposeEnabled ? purposeComplete : motivation !== null && !motivationError
 
   const tableListView = useMemo(() => {
     return exportTableList?.map((exportTable, index: number) => (
@@ -482,18 +498,49 @@ const ExportForm: React.FC = () => {
       </Grid>
       {displayForm && (
         <>
-          <Typography style={{ color: 'black' }}>
-            Pour effectuer un export de données, veuillez indiquer sa finalité, sélectionner uniquement les tables que
-            vous voulez exporter et accepter les conditions de l'entrepôt de données de santé (EDS).
-          </Typography>
+          {exportPurposeEnabled ? (
+            <>
+              <Typography style={{ color: 'black' }}>
+                Pour effectuer un export de données, veuillez indiquer sa finalité, sélectionner uniquement les tables
+                que vous voulez exporter et accepter les conditions de l'entrepôt de données de santé (EDS).
+              </Typography>
 
-          <ExportPurposeFields
-            purpose={purpose}
-            projectDetails={projectDetails}
-            onChangePurpose={handleChangePurpose}
-            onChangeProjectDetails={handleChangeProjectDetails}
-            onIncompleteDate={handleIncompleteDate}
-          />
+              <ExportPurposeFields
+                purpose={purpose}
+                projectDetails={projectDetails}
+                onChangePurpose={handleChangePurpose}
+                onChangeProjectDetails={handleChangeProjectDetails}
+                onIncompleteDate={handleIncompleteDate}
+              />
+            </>
+          ) : (
+            <>
+              <Typography style={{ color: 'black' }}>
+                Pour effectuer un export de données, veuillez renseigner un motif, sélectionner uniquement les tables
+                que vous voulez exporter et accepter les conditions de l'entrepôt de données de santé (EDS). <br />
+                Tous les champs sont obligatoires
+              </Typography>
+
+              <TextField
+                id="motif"
+                multiline
+                autoFocus
+                fullWidth
+                minRows={3}
+                maxRows={5}
+                style={{ marginTop: '20px', backgroundColor: 'white' }}
+                value={motivation}
+                label="Motif de l'export"
+                variant="outlined"
+                onChange={(e) => handleChangeMotivation(e)}
+                error={motivationError}
+              />
+
+              <Typography style={motivationError ? { color: 'red' } : { color: 'black' }}>
+                Le motif doit comporter au moins 10 caractères
+              </Typography>
+            </>
+          )}
 
           <Grid container size={12} className={classes.oneFileGrid} sx={{ alignItems: 'center' }}>
             <FormControlLabel
@@ -663,7 +710,7 @@ const ExportForm: React.FC = () => {
                 }
               />
               <Button
-                disabled={conditions === false || !purposeComplete || limitError || exporting}
+                disabled={conditions === false || !reasonComplete || limitError || exporting}
                 onClick={() => {
                   setExporting(true)
                   debouncedSubmitPayload()
@@ -674,6 +721,11 @@ const ExportForm: React.FC = () => {
             </Grid>
           </Grid>
           <Grid container sx={{ mb: '12px', justifyContent: 'flex-end' }}>
+            {!exportPurposeEnabled && motivationError && (
+              <CustomAlert severity="error">
+                Merci d'indiquer le motif de votre demande d'export, ce motif doit contenir au moins 10 caractères.
+              </CustomAlert>
+            )}
             {limitError && (
               <CustomAlert severity="error">
                 Merci d'indiquer des tables qui respectent la limite de lignes autorisées.

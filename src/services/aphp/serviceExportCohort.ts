@@ -136,6 +136,7 @@ const AUTO_LINKED_TABLES: Record<string, string[]> = {
 
 export const postExportCohort = async ({
   cohortId,
+  motivation,
   purpose,
   projectDetails,
   group_tables,
@@ -143,8 +144,9 @@ export const postExportCohort = async ({
   tables
 }: {
   cohortId: Cohort
-  purpose: ExportPurpose
-  projectDetails: ExportProjectDetails | null
+  motivation?: string
+  purpose?: ExportPurpose
+  projectDetails?: ExportProjectDetails | null
   group_tables: boolean
   outputFormat: string
   tables: TableSetting[]
@@ -184,9 +186,11 @@ export const postExportCohort = async ({
     })
   }
 
+  // motif libre tant que la saisie de la finalité est désactivée (features.exportPurpose)
+  const reason = purpose ? { purpose, project_details: projectDetails ?? null } : { motivation }
+
   return await apiBackend.post<Export>('/exports/', {
-    purpose,
-    project_details: projectDetails,
+    ...reason,
     export_tables,
     nominative: nominative,
     shift_date: shift_date,

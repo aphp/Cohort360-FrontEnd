@@ -185,6 +185,22 @@ describe('serviceExportCohort.postExportCohort', () => {
     expect(mockPost.mock.calls[0][1]).not.toHaveProperty('motivation')
   })
 
+  it('envoie le motif libre sans finalité quand la saisie de la finalité est désactivée', async () => {
+    mockPost.mockResolvedValue(asAxios({ uuid: 'exp-8' }))
+    await postExportCohort({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      cohortId: { uuid: 'cohort-1' } as any,
+      motivation: 'Étude de cohorte',
+      group_tables: false,
+      outputFormat: 'csv',
+      tables: []
+    })
+    const payload = mockPost.mock.calls[0][1]
+    expect(payload).toEqual(expect.objectContaining({ motivation: 'Étude de cohorte' }))
+    expect(payload).not.toHaveProperty('purpose')
+    expect(payload).not.toHaveProperty('project_details')
+  })
+
   it('envoie les informations du projet en recherche interne', async () => {
     mockPost.mockResolvedValue(asAxios({ uuid: 'exp-7' }))
     const projectDetails = { title: 'Projet X', project_leader: 'Jeanne Martin', start_date: '2026-06-01', end_date: null }
