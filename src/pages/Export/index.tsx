@@ -30,7 +30,6 @@ import { GAP } from 'types/exploration'
 import Button from 'components/ui/Button'
 import AddIcon from '@mui/icons-material/Add'
 import PageContainer from 'components/ui/PageContainer'
-import WaitingPopup from 'views/WaitingPopup/WaitingPopup'
 import useMaintenanceIsActive from 'hooks/maintenance/useMaintenanceIsActive'
 import services from 'services/aphp'
 
@@ -50,7 +49,7 @@ const RESULTS_PER_PAGE = 20
  */
 const Export = () => {
   const controllerRef = useRef<AbortController>(new AbortController())
-  const downloadControllerRef = useRef<AbortController | null>(null)
+  const pendingDownloads = useRef(new Set<string>())
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.me?.impersonation?.username ?? state.me?.userName) ?? ''
@@ -59,7 +58,6 @@ const Export = () => {
   const maintenanceIsActive = useMaintenanceIsActive()
   const [canRetry, setCanRetry] = useState(false)
   const [loadingStatus, setLoadingStatus] = useState(LoadingStatus.FETCHING)
-  const [downloading, setDownloading] = useState<boolean | null>(false)
   const [searchParams, setSearchParams] = useSearchParams()
   const [pagination, setPagination] = useState({ current: 0, total: 0 })
   const [{ orderBy, searchInput }, { changeOrderBy, changeSearchInput }] = useSearchCriterias(
@@ -106,31 +104,20 @@ const Export = () => {
   }
 
   /**
-   * Cancels the ongoing export download token request if it exists (the download then never starts).
-   * This function is called when the user clicks the cancel button in the waiting popup.
-   */
-  const cancelDownload = () => {
-    downloadControllerRef.current?.abort()
-  }
-
-  /**
    * Starts the browser download of an export file, or shows why it can't start.
+   * Clicks on an export whose token request is still running are ignored, so a double click doesn't download twice.
    * @param id The ID of the export to download
    */
   const onDownload = async (id: string) => {
-    const controller = new AbortController()
-    downloadControllerRef.current = controller
-
-    setDownloading(true)
-
+    if (pendingDownloads.current.has(id)) return
+    pendingDownloads.current.add(id)
     try {
-      await downloadExport(id, controller.signal)
+      await downloadExport(id)
     } catch (e: Error | unknown) {
       const content = e instanceof ExportDownloadError ? e.message : getExportDownloadErrorMessage()
       dispatch(setMessage({ type: 'error', content }))
     } finally {
-      setDownloading(false)
-      downloadControllerRef.current = null
+      pendingDownloads.current.delete(id)
     }
   }
 
@@ -221,7 +208,6 @@ const Export = () => {
           onPageChange={(page) => handleSearch({ page })}
         />
       )}
-      {downloading && <WaitingPopup open={downloading} onCancel={cancelDownload} />}
     </PageContainer>
   )
 }
