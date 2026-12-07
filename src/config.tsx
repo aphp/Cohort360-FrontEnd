@@ -155,6 +155,9 @@ export type AppConfig = {
       allowedAphCodes: string[]
       preOnboardingAphCodes: string[]
     }
+    exportPurpose: FeatureConfig & {
+      allowedAphCodes: string[]
+    }
   }
   core: {
     fhir: {
@@ -431,6 +434,10 @@ let config: AppConfig = {
       enabled: false,
       allowedAphCodes: [],
       preOnboardingAphCodes: []
+    },
+    exportPurpose: {
+      enabled: false,
+      allowedAphCodes: []
     }
   },
   system: {
