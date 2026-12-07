@@ -63,22 +63,20 @@ export class ExportDownloadError extends Error {
  * Starts the browser's own download of an export: the file goes straight to disk, never into the tab's memory.
  * Following a link can't send the Bearer, so we first get a short-lived export download token.
  * @param id The ID of the export to download.
- * @param signal An optional AbortSignal to cancel the token request.
  * @throws ExportDownloadError if the token can't be obtained.
  */
-export const downloadExport = async (id: string, signal?: AbortSignal) => {
+export const downloadExport = async (id: string) => {
   let status: number | undefined
   let token: string | undefined
   try {
     // the interceptor resolves 4xx/5xx with the AxiosError instead of rejecting
-    const response = await apiBackend.post<{ token: string }>(`/exports/${id}/download-token/`, null, { signal })
+    const response = await apiBackend.post<{ token: string }>(`/exports/${id}/download-token/`, null)
     if (isAxiosError(response)) status = response.response?.status
     else if (response?.status === 200) token = response.data?.token
     else status = response?.status
   } catch (error) {
     status = isAxiosError(error) ? error.response?.status : undefined
   }
-  if (signal?.aborted) return
   if (!token) throw new ExportDownloadError(status)
   window.location.assign(`${apiBackend.defaults.baseURL}/exports/${id}/download/?token=${encodeURIComponent(token)}`)
 }

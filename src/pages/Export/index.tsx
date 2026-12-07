@@ -49,6 +49,7 @@ const RESULTS_PER_PAGE = 20
  */
 const Export = () => {
   const controllerRef = useRef<AbortController>(new AbortController())
+  const pendingDownloads = useRef(new Set<string>())
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const user = useAppSelector((state) => state.me?.impersonation?.username ?? state.me?.userName) ?? ''
@@ -104,14 +105,19 @@ const Export = () => {
 
   /**
    * Starts the browser download of an export file, or shows why it can't start.
+   * Clicks on an export whose token request is still running are ignored, so a double click doesn't download twice.
    * @param id The ID of the export to download
    */
   const onDownload = async (id: string) => {
+    if (pendingDownloads.current.has(id)) return
+    pendingDownloads.current.add(id)
     try {
       await downloadExport(id)
     } catch (e: Error | unknown) {
       const content = e instanceof ExportDownloadError ? e.message : getExportDownloadErrorMessage()
       dispatch(setMessage({ type: 'error', content }))
+    } finally {
+      pendingDownloads.current.delete(id)
     }
   }
 

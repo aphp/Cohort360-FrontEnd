@@ -39,7 +39,7 @@ describe('downloadExport', () => {
   it('lets the browser download the export with the export download token', async () => {
     post.mockResolvedValue({ status: 200, data: { token: 'a:b/c+d' } })
     await downloadExport('export-uuid')
-    expect(post).toHaveBeenCalledWith('/exports/export-uuid/download-token/', null, { signal: undefined })
+    expect(post).toHaveBeenCalledWith('/exports/export-uuid/download-token/', null)
     expect(assign).toHaveBeenCalledWith('/api/back/exports/export-uuid/download/?token=a%3Ab%2Fc%2Bd')
   })
 
@@ -77,14 +77,6 @@ describe('downloadExport', () => {
     post.mockResolvedValue({ status: 204, data: '' })
     const error = await downloadExport('export-uuid').catch((e) => e)
     expect(error.status).toBe(204)
-    expect(assign).not.toHaveBeenCalled()
-  })
-
-  it('does nothing when the token request was cancelled', async () => {
-    const controller = new AbortController()
-    controller.abort()
-    post.mockResolvedValue(undefined)
-    await expect(downloadExport('export-uuid', controller.signal)).resolves.toBeUndefined()
     expect(assign).not.toHaveBeenCalled()
   })
 })
