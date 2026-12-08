@@ -21,7 +21,7 @@ const DownloadPopup: React.FC = () => {
   const { itemId } = useParams<{ itemId?: string }>()
   const { classes } = useStyles()
   const [open, setOpen] = useState<boolean>(true)
-  const [downloading, setDownloading] = useState<boolean | null>(false)
+  const [downloading, setDownloading] = useState<boolean | null>(resource === 'exports')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const extractFilename = (contentDisposition: string): string => {
@@ -35,7 +35,6 @@ const DownloadPopup: React.FC = () => {
   }
 
   const downloadExportItem = async (exportId: string) => {
-    setDownloading(true)
     try {
       await downloadExport(exportId)
       setDownloading(null)
