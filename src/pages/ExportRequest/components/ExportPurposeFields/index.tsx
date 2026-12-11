@@ -189,8 +189,7 @@ const ExportPurposeFields = ({
                 />
               </Grid>
               <Grid size={{ xs: 12, md: 4 }} className={classes.existingProjectGrid}>
-                {/* TODO : la sélection d'un projet existant n'est pas encore disponible */}
-                <Link component="button" type="button" className={classes.existingProjectLink}>
+                <Link component="button" type="button" disabled className={classes.existingProjectLink}>
                   Choisir un projet existant
                 </Link>
               </Grid>
