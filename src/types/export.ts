@@ -61,15 +61,29 @@ export type ExportCallbacks = {
 export enum ExportPurpose {
   CARE_SUPPORT = 'care_support',
   ACTIVITY_MANAGEMENT = 'activity_management',
-  INTERNAL_RESEARCH = 'internal_research',
-  MULTICENTER_RESEARCH = 'multicenter_research'
+  INTERNAL_RESEARCH = 'internal_research'
+}
+
+export enum ExecutionCondition {
+  RESEARCH_PROJECT = 'research_project',
+  CLINICAL_RESEARCH_SUPPORT = 'clinical_research_support',
+  SCIENCE_THESIS = 'science_thesis',
+  RESIDENT_THESIS = 'resident_thesis',
+  DES_DISSERTATION = 'des_dissertation',
+  MASTER_DISSERTATION = 'master_dissertation',
+  MIDWIFE_DISSERTATION = 'midwife_dissertation',
+  OTHER = 'other'
 }
 
 export type ExportProjectDetails = {
   title: string
   project_leader: string
+  // date partielle ISO : AAAA, AAAA-MM ou AAAA-MM-JJ
   start_date: string | null
   end_date: string | null
+  description: string
+  execution_condition: ExecutionCondition | null
+  execution_condition_details: string | null
 }
 
 export type ExportPurposePrefill = {

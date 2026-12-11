@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useNavigate } from 'react-router'
 
 const dispatch = vi.fn()
@@ -25,6 +24,9 @@ vi.mock('services/aphp/serviceExportCohort', () => ({
   fetchExportPurposePrefill: (...a: any[]) => fetchExportPurposePrefill(...a),
   postExportCohort: (...a: any[]) => postExportCohort(...a)
 }))
+
+const getUsers = vi.fn(async (..._a: any[]): Promise<any> => ({ users: [], total: 0 }))
+vi.mock('services/aphp/serviceUsers', () => ({ getUsers: (...a: any[]) => getUsers(...a) }))
 
 let exportPurposeEnabled = true
 vi.mock('hooks/exports/useExportPurposeEnabled', () => ({ default: () => exportPurposeEnabled }))
@@ -53,6 +55,8 @@ beforeEach(() => {
   exportPurposeEnabled = true
   fetchExportPurposePrefill.mockReset()
   fetchExportPurposePrefill.mockResolvedValue(null)
+  getUsers.mockReset()
+  getUsers.mockResolvedValue({ users: [], total: 0 })
   fetchExportableCohorts.mockReset()
   fetchExportableCohorts.mockResolvedValue([])
 })
@@ -98,6 +102,40 @@ describe('ExportForm', () => {
   })
 })
 
+const PREFILLED_PROJECT = {
+  title: 'Projet X',
+  project_leader: 'Jeanne Martin',
+  start_date: '2026-03',
+  end_date: '2027',
+  description: 'Étude des infections de prothèse',
+  execution_condition: 'des_dissertation',
+  execution_condition_details: null
+}
+
+const choosePurpose = (purposeSelect: HTMLElement, label: string) => {
+  fireEvent.mouseDown(purposeSelect)
+  fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: new RegExp(`^${label}`) }))
+}
+
+const typeIn = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+const conditionSelect = () => screen.getByRole('combobox', { name: /Condition d'exécution/ })
+
+const chooseCondition = (label: string) => {
+  fireEvent.mouseDown(conditionSelect())
+  fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: label }))
+}
+
+// Remplit tout le projet de recherche, avec une condition sans précision
+const fillProject = () => {
+  typeIn(/Titre, acronyme/, 'Projet X')
+  typeIn(/Porteur du projet/, 'Jeanne Martin')
+  typeIn(/Date de début du projet/, '03/2026')
+  typeIn(/Date de fin du projet/, '2027')
+  typeIn(/Description de la recherche/, 'Étude des infections de prothèse')
+  chooseCondition('Mémoire DES')
+}
+
 describe('ExportForm, finalité de l’export', () => {
   const cohort = { uuid: 'c1', group_id: 'g1', name: 'Cohorte' }
 
@@ -107,17 +145,8 @@ describe('ExportForm, finalité de l’export', () => {
     return await screen.findByRole('combobox', { name: /Finalité de l'export/ })
   }
 
-  const choosePurpose = (purposeSelect: HTMLElement, label: string) => {
-    fireEvent.mouseDown(purposeSelect)
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: new RegExp(`^${label}`) }))
-  }
-
   const confirmButton = () => screen.getByRole('button', { name: 'Confirmer' })
   const acceptConditions = () => fireEvent.click(screen.getByRole('checkbox', { name: /Je reconnais avoir lu/ }))
-  const dateInput = (label: RegExp) =>
-    screen.getAllByLabelText(label).find((element) => element.tagName === 'INPUT') as HTMLInputElement
-  const daySection = (index: number) => screen.getAllByRole('spinbutton', { name: 'Jour' })[index]
-  const typeIn = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
   it('remplace le motif par la finalité, sans valeur présélectionnée', async () => {
     const purposeSelect = await renderCohortForm()
@@ -126,7 +155,7 @@ describe('ExportForm, finalité de l’export', () => {
 
     fireEvent.mouseDown(purposeSelect)
     const options = within(screen.getByRole('listbox')).getAllByRole('option')
-    expect(options).toHaveLength(4)
+    expect(options).toHaveLength(3)
     expect(options[0]).toHaveTextContent(/Appui au soin.*prise en charge de patients/)
   })
 
@@ -140,41 +169,148 @@ describe('ExportForm, finalité de l’export', () => {
     expect(screen.queryByLabelText(/Porteur du projet/)).not.toBeInTheDocument()
   })
 
-  it('demande titre et porteur en recherche interne, et les garde au changement de finalité', async () => {
+  it('affiche le projet de recherche jusqu’à la condition d’exécution, sans protocole', async () => {
+    const purposeSelect = await renderCohortForm()
+    choosePurpose(purposeSelect, 'Recherche interne')
+
+    expect(screen.getByText(/Une recherche est dite interne si elle remplit trois conditions/)).toBeInTheDocument()
+    expect(screen.getByText('Consulter la définition de la CNIL')).toBeInTheDocument()
+    expect(screen.getByText('Votre projet de recherche')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Titre, acronyme ou identifiant du projet/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Porteur du projet/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Date de début du projet/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Date de fin du projet/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Description de la recherche/)).toBeInTheDocument()
+    expect(conditionSelect()).toBeInTheDocument()
+    expect(screen.queryByText(/protocole de recherche/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Précision de la condition/)).not.toBeInTheDocument()
+  })
+
+  it('demande tout le projet en recherche interne, et le garde au changement de finalité', async () => {
     const purposeSelect = await renderCohortForm()
     acceptConditions()
     choosePurpose(purposeSelect, 'Recherche interne')
-
-    expect(dateInput(/Date de début du projet/)).toBeInTheDocument()
-    expect(dateInput(/Date de fin du projet/)).toBeInTheDocument()
     expect(confirmButton()).toBeDisabled()
 
-    typeIn(/Titre du projet/, 'Projet X')
-    typeIn(/Porteur du projet/, '   ')
+    fillProject()
+    typeIn(/Description de la recherche/, '   ')
     expect(confirmButton()).toBeDisabled()
-    typeIn(/Porteur du projet/, 'Jeanne Martin')
+    typeIn(/Description de la recherche/, 'Étude des infections de prothèse')
     expect(confirmButton()).toBeEnabled()
 
-    choosePurpose(purposeSelect, 'Recherche multicentrique')
-    expect(screen.queryByLabelText(/Titre du projet/)).not.toBeInTheDocument()
+    choosePurpose(purposeSelect, "Pilotage de l'activité")
+    expect(screen.queryByLabelText(/Titre, acronyme/)).not.toBeInTheDocument()
     choosePurpose(purposeSelect, 'Recherche interne')
-    expect(screen.getByLabelText(/Titre du projet/)).toHaveValue('Projet X')
+    expect(screen.getByLabelText(/Titre, acronyme/)).toHaveValue('Projet X')
     expect(screen.getByLabelText(/Porteur du projet/)).toHaveValue('Jeanne Martin')
+    expect(screen.getByLabelText(/Date de début du projet/)).toHaveValue('03/2026')
+    expect(conditionSelect()).toHaveTextContent('Mémoire DES')
+  })
+
+  it.each(['Autre', 'Appui à un projet de recherche clinique'])(
+    'demande une précision pour la condition « %s »',
+    async (condition) => {
+      const purposeSelect = await renderCohortForm()
+      acceptConditions()
+      choosePurpose(purposeSelect, 'Recherche interne')
+      fillProject()
+      chooseCondition(condition)
+      expect(confirmButton()).toBeDisabled()
+
+      typeIn(/Précision de la condition d'exécution/, 'Stage')
+      expect(confirmButton()).toBeEnabled()
+    }
+  )
+
+  it('ouvre le calendrier sur la date partielle saisie et remplit le jour choisi', async () => {
+    const purposeSelect = await renderCohortForm()
+    acceptConditions()
+    choosePurpose(purposeSelect, 'Recherche interne')
+    fillProject()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ouvrir le calendrier' })[0])
+    const calendar = await screen.findByRole('grid')
+    expect(screen.getByText(/^(mars|march) 2026$/i)).toBeInTheDocument()
+
+    fireEvent.click(within(calendar).getByRole('gridcell', { name: '15' }))
+    await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument())
+    expect(screen.getByLabelText(/Date de début du projet/)).toHaveValue('15/03/2026')
+    expect(confirmButton()).toBeEnabled()
+  })
+
+  it('suggère les autres utilisateurs comme porteur et garde le nom choisi', async () => {
+    getUsers.mockResolvedValue({
+      users: [{ username: 'u2', firstname: 'Jeanne', lastname: 'Martin', email: 'jeanne.martin@aphp.fr' }],
+      total: 1
+    })
+    const purposeSelect = await renderCohortForm()
+    choosePurpose(purposeSelect, 'Recherche interne')
+
+    typeIn(/Porteur du projet/, 'mart')
+    const suggestion = await screen.findByRole('option', { name: /u2 - MARTIN Jeanne/ }, { timeout: 2000 })
+    // recherche faite sans l’utilisateur connecté
+    expect(getUsers).toHaveBeenLastCalledWith(expect.anything(), 1, 'mart', false, true)
+    expect(suggestion).toHaveTextContent('jeanne.martin@aphp.fr')
+
+    fireEvent.click(suggestion)
+    expect(screen.getByLabelText(/Porteur du projet/)).toHaveValue('u2 - MARTIN Jeanne')
+  })
+
+  it('garde un porteur saisi à la main sans compte Cohort360', async () => {
+    const purposeSelect = await renderCohortForm()
+    acceptConditions()
+    choosePurpose(purposeSelect, 'Recherche interne')
+    fillProject()
+    typeIn(/Porteur du projet/, 'Dr Externe')
+    fireEvent.blur(screen.getByLabelText(/Porteur du projet/))
+
+    expect(screen.getByLabelText(/Porteur du projet/)).toHaveValue('Dr Externe')
+    expect(confirmButton()).toBeEnabled()
+  })
+
+  it('accepte les dates à l’année, au mois ou au jour et refuse une saisie invalide', async () => {
+    const purposeSelect = await renderCohortForm()
+    acceptConditions()
+    choosePurpose(purposeSelect, 'Recherche interne')
+    fillProject()
+
+    typeIn(/Date de début du projet/, '2026')
+    typeIn(/Date de fin du projet/, '15/03/2027')
+    expect(confirmButton()).toBeEnabled()
+
+    typeIn(/Date de fin du projet/, '13/2027')
+    fireEvent.blur(screen.getByLabelText(/Date de fin du projet/))
+    expect(screen.getByText('Formats acceptés : AAAA, MM/AAAA ou JJ/MM/AAAA')).toBeInTheDocument()
+    expect(confirmButton()).toBeDisabled()
+
+    typeIn(/Date de fin du projet/, '2025')
+    expect(screen.getByText('Fin antérieure au début')).toBeInTheDocument()
+    expect(confirmButton()).toBeDisabled()
   })
 
   it('envoie la finalité et le projet à l’export', async () => {
     const purposeSelect = await renderCohortForm()
     acceptConditions()
     choosePurpose(purposeSelect, 'Recherche interne')
-    typeIn(/Titre du projet/, ' Projet X ')
-    typeIn(/Porteur du projet/, 'Jeanne Martin')
+    fillProject()
+    typeIn(/Titre, acronyme/, ' Projet X ')
+    chooseCondition('Autre')
+    typeIn(/Précision de la condition d'exécution/, ' Stage ')
     fireEvent.click(confirmButton())
 
     await waitFor(() => expect(postExportCohort).toHaveBeenCalled(), { timeout: 2000 })
     expect(postExportCohort).toHaveBeenCalledWith(
       expect.objectContaining({
         purpose: 'internal_research',
-        projectDetails: { title: 'Projet X', project_leader: 'Jeanne Martin', start_date: null, end_date: null }
+        projectDetails: {
+          title: 'Projet X',
+          project_leader: 'Jeanne Martin',
+          start_date: '2026-03',
+          end_date: '2027',
+          description: 'Étude des infections de prothèse',
+          execution_condition: 'other',
+          execution_condition_details: 'Stage'
+        }
       })
     )
   })
@@ -183,8 +319,7 @@ describe('ExportForm, finalité de l’export', () => {
     const purposeSelect = await renderCohortForm()
     acceptConditions()
     choosePurpose(purposeSelect, 'Recherche interne')
-    typeIn(/Titre du projet/, 'Projet X')
-    typeIn(/Porteur du projet/, 'Jeanne Martin')
+    fillProject()
     choosePurpose(purposeSelect, "Pilotage de l'activité")
     fireEvent.click(confirmButton())
 
@@ -194,32 +329,16 @@ describe('ExportForm, finalité de l’export', () => {
     )
   })
 
-  it('ne bloque pas l’export après une date laissée incomplète puis un changement de finalité', async () => {
-    const user = userEvent.setup()
+  it('ne bloque pas l’export après une date laissée invalide puis un changement de finalité', async () => {
     const purposeSelect = await renderCohortForm()
     acceptConditions()
     choosePurpose(purposeSelect, 'Recherche interne')
-    typeIn(/Titre du projet/, 'Projet X')
-    typeIn(/Porteur du projet/, 'Jeanne Martin')
-    await user.click(daySection(0))
-    await user.keyboard('0106')
+    fillProject()
+    typeIn(/Date de début du projet/, '01/06')
     expect(confirmButton()).toBeDisabled()
 
     choosePurpose(purposeSelect, 'Appui au soin')
-    choosePurpose(purposeSelect, 'Recherche interne')
     expect(confirmButton()).toBeEnabled()
-  })
-
-  it('garde les dates saisies au retour en recherche interne', async () => {
-    const user = userEvent.setup()
-    const purposeSelect = await renderCohortForm()
-    choosePurpose(purposeSelect, 'Recherche interne')
-    await user.click(daySection(0))
-    await user.keyboard('01062026')
-
-    choosePurpose(purposeSelect, 'Appui au soin')
-    choosePurpose(purposeSelect, 'Recherche interne')
-    expect(dateInput(/Date de début du projet/)).toHaveValue('01/06/2026')
   })
 
   it('ignore une finalité préremplie inconnue', async () => {
@@ -239,26 +358,60 @@ describe('ExportForm, finalité de l’export', () => {
     renderForm('/export?groupId=g1')
 
     choosePurpose(await screen.findByRole('combobox', { name: /Finalité de l'export/ }), 'Recherche interne')
-    typeIn(/Titre du projet/, 'Projet X')
+    typeIn(/Titre, acronyme/, 'Projet X')
     await act(async () => resolveCohorts([cohort]))
 
     await waitFor(() => expect(fetchExportPurposePrefill).toHaveBeenCalledWith('c1'))
     await flushPromises()
-    expect(screen.getByLabelText(/Titre du projet/)).toHaveValue('Projet X')
+    expect(screen.getByLabelText(/Titre, acronyme/)).toHaveValue('Projet X')
   })
 
-  it('préremplit la finalité et le projet du dernier export', async () => {
+  it('préremplit la finalité et tout le projet du dernier export, dates à leur précision', async () => {
     fetchExportPurposePrefill.mockResolvedValueOnce({
       purpose: 'internal_research',
-      project_details: { title: 'Projet X', project_leader: 'Jeanne Martin', start_date: '2026-06-01', end_date: null }
+      project_details: { ...PREFILLED_PROJECT, execution_condition: 'other', execution_condition_details: 'Stage' }
     })
     const purposeSelect = await renderCohortForm()
+    acceptConditions()
 
-    expect(await screen.findByLabelText(/Titre du projet/)).toHaveValue('Projet X')
+    expect(await screen.findByLabelText(/Titre, acronyme/)).toHaveValue('Projet X')
     expect(fetchExportPurposePrefill).toHaveBeenCalledWith('c1')
     expect(purposeSelect).toHaveTextContent('Recherche interne')
     expect(screen.getByLabelText(/Porteur du projet/)).toHaveValue('Jeanne Martin')
-    expect(dateInput(/Date de début du projet/)).toHaveValue('01/06/2026')
+    expect(screen.getByLabelText(/Date de début du projet/)).toHaveValue('03/2026')
+    expect(screen.getByLabelText(/Date de fin du projet/)).toHaveValue('2027')
+    expect(screen.getByLabelText(/Description de la recherche/)).toHaveValue('Étude des infections de prothèse')
+    expect(conditionSelect()).toHaveTextContent('Autre')
+    expect(screen.getByLabelText(/Précision de la condition d'exécution/)).toHaveValue('Stage')
+    expect(confirmButton()).toBeEnabled()
+
+    typeIn(/Description de la recherche/, 'Nouvelle description')
+    expect(screen.getByLabelText(/Description de la recherche/)).toHaveValue('Nouvelle description')
+  })
+
+  it('repropose une condition sans précision sans le champ de précision', async () => {
+    fetchExportPurposePrefill.mockResolvedValueOnce({
+      purpose: 'internal_research',
+      project_details: PREFILLED_PROJECT
+    })
+    await renderCohortForm()
+
+    await waitFor(() => expect(conditionSelect()).toHaveTextContent('Mémoire DES'))
+    expect(screen.queryByLabelText(/Précision de la condition/)).not.toBeInTheDocument()
+  })
+
+  it('laisse vides la description et la condition d’un export antérieur à ces champs', async () => {
+    fetchExportPurposePrefill.mockResolvedValueOnce({
+      purpose: 'internal_research',
+      project_details: { ...PREFILLED_PROJECT, description: '', execution_condition: '' }
+    })
+    await renderCohortForm()
+    acceptConditions()
+
+    expect(await screen.findByLabelText(/Titre, acronyme/)).toHaveValue('Projet X')
+    expect(screen.getByLabelText(/Description de la recherche/)).toHaveValue('')
+    expect(conditionSelect()).toHaveTextContent('Sélectionnez une condition')
+    expect(confirmButton()).toBeDisabled()
   })
 
   it('n’écrase pas une finalité choisie avant la réponse du préremplissage', async () => {
@@ -267,7 +420,7 @@ describe('ExportForm, finalité de l’export', () => {
     const purposeSelect = await renderCohortForm()
 
     choosePurpose(purposeSelect, 'Appui au soin')
-    resolvePrefill({ purpose: 'multicenter_research', project_details: null })
+    resolvePrefill({ purpose: 'activity_management', project_details: null })
 
     await waitFor(() => expect(fetchExportPurposePrefill).toHaveBeenCalled())
     await flushPromises()
@@ -292,11 +445,6 @@ describe('ExportForm, changement de cohorte', () => {
       </MemoryRouter>
     )
 
-  const choosePurpose = (purposeSelect: HTMLElement, label: string) => {
-    fireEvent.mouseDown(purposeSelect)
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: new RegExp(`^${label}`) }))
-  }
-
   const chooseCohort = async (name: string) => {
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Sélectionner une cohorte' }))
     fireEvent.click(await screen.findByRole('option', { name }))
@@ -306,39 +454,35 @@ describe('ExportForm, changement de cohorte', () => {
     fetchExportableCohorts.mockResolvedValue([cohortA, cohortB] as never)
     fetchExportPurposePrefill.mockImplementation(async (uuid: string) =>
       uuid === 'ca'
-        ? {
-            purpose: 'internal_research',
-            project_details: { title: 'Projet A', project_leader: 'Jeanne Martin', start_date: null, end_date: null }
-          }
+        ? { purpose: 'internal_research', project_details: { ...PREFILLED_PROJECT, title: 'Projet A' } }
         : null
     )
     renderWithBack()
 
     await chooseCohort('Cohorte A')
-    expect(await screen.findByLabelText(/Titre du projet/)).toHaveValue('Projet A')
+    expect(await screen.findByLabelText(/Titre, acronyme/)).toHaveValue('Projet A')
 
     fireEvent.click(screen.getByText('retour'))
     await chooseCohort('Cohorte B')
 
     await waitFor(() => expect(fetchExportPurposePrefill).toHaveBeenCalledWith('cb'))
     await flushPromises()
-    expect(screen.queryByLabelText(/Titre du projet/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Titre, acronyme/)).not.toBeInTheDocument()
     const purposeSelect = screen.getByRole('combobox', { name: /Finalité de l'export/ })
     expect(purposeSelect).not.toHaveTextContent(/Recherche/)
 
     choosePurpose(purposeSelect, 'Recherche interne')
-    expect(screen.getByLabelText(/Titre du projet/)).toHaveValue('')
+    expect(screen.getByLabelText(/Titre, acronyme/)).toHaveValue('')
+    expect(screen.getByLabelText(/Description de la recherche/)).toHaveValue('')
   })
 
-  it('oublie une date incomplète de la cohorte précédente', async () => {
-    const user = userEvent.setup()
+  it('oublie une date invalide de la cohorte précédente', async () => {
     fetchExportableCohorts.mockResolvedValue([cohortA, cohortB] as never)
     renderWithBack()
 
     await chooseCohort('Cohorte A')
     choosePurpose(await screen.findByRole('combobox', { name: /Finalité de l'export/ }), 'Recherche interne')
-    await user.click(screen.getAllByRole('spinbutton', { name: 'Jour' })[0])
-    await user.keyboard('0106')
+    typeIn(/Date de début du projet/, '01/06')
 
     fireEvent.click(screen.getByText('retour'))
     await chooseCohort('Cohorte B')
@@ -346,8 +490,7 @@ describe('ExportForm, changement de cohorte', () => {
     await flushPromises()
 
     choosePurpose(screen.getByRole('combobox', { name: /Finalité de l'export/ }), 'Recherche interne')
-    fireEvent.change(screen.getByLabelText(/Titre du projet/), { target: { value: 'Projet B' } })
-    fireEvent.change(screen.getByLabelText(/Porteur du projet/), { target: { value: 'Jeanne Martin' } })
+    fillProject()
     fireEvent.click(screen.getByRole('checkbox', { name: /Je reconnais avoir lu/ }))
     expect(screen.getByRole('button', { name: 'Confirmer' })).toBeEnabled()
   })
@@ -355,7 +498,7 @@ describe('ExportForm, changement de cohorte', () => {
   it('applique le préremplissage de la nouvelle cohorte même après une saisie sur la précédente', async () => {
     fetchExportableCohorts.mockResolvedValue([cohortA, cohortB] as never)
     fetchExportPurposePrefill.mockImplementation(async (uuid: string) =>
-      uuid === 'cb' ? { purpose: 'multicenter_research', project_details: null } : null
+      uuid === 'cb' ? { purpose: 'activity_management', project_details: null } : null
     )
     renderWithBack()
 
@@ -366,7 +509,7 @@ describe('ExportForm, changement de cohorte', () => {
     await chooseCohort('Cohorte B')
 
     await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: /Finalité de l'export/ })).toHaveTextContent('Recherche multicentrique')
+      expect(screen.getByRole('combobox', { name: /Finalité de l'export/ })).toHaveTextContent("Pilotage de l'activité")
     )
   })
 })
