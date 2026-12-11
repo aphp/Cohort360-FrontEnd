@@ -32,7 +32,7 @@ import {
   fetchExportPurposePrefill,
   postExportCohort
 } from 'services/aphp/serviceExportCohort'
-import { ExportPurpose } from 'types/export'
+import { ExecutionCondition, ExportPurpose } from 'types/export'
 
 const mockFetchTableInfo = vi.mocked(fetchExportTableInfo)
 const mockFetchRelationInfo = vi.mocked(fetchExportTableRelationInfo)
@@ -203,7 +203,15 @@ describe('serviceExportCohort.postExportCohort', () => {
 
   it('envoie les informations du projet en recherche interne', async () => {
     mockPost.mockResolvedValue(asAxios({ uuid: 'exp-7' }))
-    const projectDetails = { title: 'Projet X', project_leader: 'Jeanne Martin', start_date: '2026-06-01', end_date: null }
+    const projectDetails = {
+      title: 'Projet X',
+      project_leader: 'Jeanne Martin',
+      start_date: '2026-06',
+      end_date: null,
+      description: 'Étude des infections de prothèse',
+      execution_condition: ExecutionCondition.OTHER,
+      execution_condition_details: 'Stage'
+    }
     await postExportCohort({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       cohortId: { uuid: 'cohort-7' } as any,
