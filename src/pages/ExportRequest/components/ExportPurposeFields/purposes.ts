@@ -27,13 +27,13 @@ export const isKnownPurpose = (purpose: string): purpose is ExportPurpose =>
   PURPOSE_OPTIONS.some((option) => option.value === purpose)
 
 export const EXECUTION_CONDITION_OPTIONS: { value: ExecutionCondition; label: string }[] = [
-  { value: ExecutionCondition.RESEARCH_PROJECT, label: 'Projet de recherche' },
   { value: ExecutionCondition.CLINICAL_RESEARCH_SUPPORT, label: 'Appui à un projet de recherche clinique' },
-  { value: ExecutionCondition.SCIENCE_THESIS, label: 'Thèse de sciences' },
-  { value: ExecutionCondition.RESIDENT_THESIS, label: "Thèse d'interne" },
   { value: ExecutionCondition.DES_DISSERTATION, label: 'Mémoire DES' },
   { value: ExecutionCondition.MASTER_DISSERTATION, label: 'Mémoire M2' },
   { value: ExecutionCondition.MIDWIFE_DISSERTATION, label: 'Mémoire sage-femme' },
+  { value: ExecutionCondition.RESEARCH_PROJECT, label: 'Projet de recherche' },
+  { value: ExecutionCondition.SCIENCE_THESIS, label: 'Thèse de sciences' },
+  { value: ExecutionCondition.RESIDENT_THESIS, label: "Thèse d'interne" },
   { value: ExecutionCondition.OTHER, label: 'Autre' }
 ]
 
