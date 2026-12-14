@@ -238,7 +238,7 @@ describe('ExportForm, finalité de l’export', () => {
     expect(confirmButton()).toBeEnabled()
   })
 
-  it('suggère les autres utilisateurs comme porteur et garde le nom choisi', async () => {
+  it('suggère des utilisateurs comme porteur et garde le nom choisi', async () => {
     getUsers.mockResolvedValue({
       users: [{ username: 'u2', firstname: 'Jeanne', lastname: 'Martin', email: 'jeanne.martin@aphp.fr' }],
       total: 1
