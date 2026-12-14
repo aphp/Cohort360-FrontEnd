@@ -73,6 +73,8 @@ describe('isPurposeComplete', () => {
     ['porteur vide', { ...project, project_leader: '' }],
     ['titre en espaces', { ...project, title: '   ' }],
     ['porteur en espaces', { ...project, project_leader: '  ' }],
+    ['titre de moins de 3 caractères', { ...project, title: ' ab ' }],
+    ['porteur de moins de 3 caractères', { ...project, project_leader: 'ab' }],
     ['date de début absente', { ...project, start_date: null }],
     ['date de fin absente', { ...project, end_date: null }],
     ['description vide', { ...project, description: '' }],
@@ -89,6 +91,10 @@ describe('isPurposeComplete', () => {
         execution_condition: ExecutionCondition.CLINICAL_RESEARCH_SUPPORT,
         execution_condition_details: null
       }
+    ],
+    [
+      'précision de moins de 3 caractères',
+      { ...project, execution_condition: ExecutionCondition.OTHER, execution_condition_details: 'ab' }
     ]
   ])('refuse la recherche interne avec %s', (_, details) => {
     expect(isPurposeComplete(ExportPurpose.INTERNAL_RESEARCH, details, false)).toBe(false)

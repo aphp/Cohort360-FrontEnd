@@ -90,15 +90,16 @@ export const isPurposeComplete = (
   if (purpose !== ExportPurpose.INTERNAL_RESEARCH) return true
   const condition = projectDetails.execution_condition
   return (
-    projectDetails.title.trim() !== '' &&
-    projectDetails.project_leader.trim() !== '' &&
+    projectDetails.title.trim().length >= 3 &&
+    projectDetails.project_leader.trim().length >= 3 &&
     projectDetails.start_date !== null &&
     projectDetails.end_date !== null &&
     !hasIncompleteDate &&
     !isPartialEndBeforeStart(projectDetails.start_date, projectDetails.end_date) &&
     projectDetails.description.trim() !== '' &&
     condition !== null &&
-    (!needsExecutionConditionDetails(condition) || (projectDetails.execution_condition_details ?? '').trim() !== '')
+    (!needsExecutionConditionDetails(condition) ||
+      (projectDetails.execution_condition_details ?? '').trim().length >= 3)
   )
 }
 
