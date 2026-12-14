@@ -248,8 +248,8 @@ describe('ExportForm, finalité de l’export', () => {
 
     typeIn(/Porteur du projet/, 'mart')
     const suggestion = await screen.findByRole('option', { name: /u2 - MARTIN Jeanne/ }, { timeout: 2000 })
-    // recherche faite sans l’utilisateur connecté
-    expect(getUsers).toHaveBeenLastCalledWith(expect.anything(), 1, 'mart', false, true)
+    // recherche faite avec le texte saisi
+    expect(getUsers).toHaveBeenLastCalledWith(expect.anything(), 1, 'mart')
     expect(suggestion).toHaveTextContent('jeanne.martin@aphp.fr')
 
     fireEvent.click(suggestion)

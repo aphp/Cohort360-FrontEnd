@@ -40,7 +40,7 @@ const ProjectLeaderField = ({ id, value, maxLength, onChange }: ProjectLeaderFie
     }
     let cancelled = false
     setLoading(true)
-    getUsers(ORDER_BY_LASTNAME, 1, search, false, true)
+    getUsers(ORDER_BY_LASTNAME, 1, search)
       .then(({ users }) => {
         if (!cancelled) setSuggestions(users)
       })
