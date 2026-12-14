@@ -37,8 +37,17 @@ describe('PURPOSE_OPTIONS', () => {
 })
 
 describe('EXECUTION_CONDITION_OPTIONS', () => {
-  it('propose toutes les conditions d’exécution connues du back', () => {
-    expect(EXECUTION_CONDITION_OPTIONS.map((option) => option.value)).toEqual(Object.values(ExecutionCondition))
+  it('propose les conditions d’exécution dans l’ordre de l’issue', () => {
+    expect(EXECUTION_CONDITION_OPTIONS.map((option) => option.label)).toEqual([
+      'Appui à un projet de recherche clinique',
+      'Mémoire DES',
+      'Mémoire M2',
+      'Mémoire sage-femme',
+      'Projet de recherche',
+      'Thèse de sciences',
+      "Thèse d'interne",
+      'Autre'
+    ])
   })
 })
 
