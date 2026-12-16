@@ -31,6 +31,7 @@ import {
   EMPTY_PROJECT_DETAILS,
   isKnownPurpose,
   isPurposeComplete,
+  toPrefilledProjectDetails,
   toProjectDetailsPayload
 } from '../ExportPurposeFields/purposes'
 import CustomAlert from 'components/ui/Alert'
@@ -251,7 +252,7 @@ const ExportForm: React.FC = () => {
       const prefill = await fetchExportPurposePrefill(cohortUuid)
       if (cancelled || !prefill || !isKnownPurpose(prefill.purpose) || purposeTouched.current) return
       setPurpose(prefill.purpose)
-      setProjectDetails(prefill.project_details ?? EMPTY_PROJECT_DETAILS)
+      setProjectDetails(toPrefilledProjectDetails(prefill.project_details))
     }
     prefillPurpose().catch((error) => console.error(error))
     return () => {

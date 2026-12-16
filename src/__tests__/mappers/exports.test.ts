@@ -17,6 +17,7 @@ const baseExport: ExportList = {
   cohort_name: 'Cohorte test',
   created_at: recentDate,
   modified_at: recentDate,
+  files_generated_at: null,
   output_format: 'csv',
   owner: 'owner',
   patients_count: 10,
@@ -83,6 +84,19 @@ describe('mapExportListToTable - download tooltip', () => {
     const [download] = getActions({ ...baseExport, created_at: oldDate }, false)
     expect(download.title).toBe('Le téléchargement est disponible 7 jours uniquement')
     expect(download.disabled).toBe(true)
+  })
+
+  it('should allow downloading an old export whose files were regenerated less than 7 days ago', () => {
+    const [download, retry] = getActions({ ...baseExport, created_at: oldDate, files_generated_at: recentDate }, false)
+    expect(download.title).toBe('Télécharger l’export')
+    expect(download.disabled).toBe(false)
+    expect(retry.disabled).toBe(true)
+  })
+
+  it('should block downloading an export whose files were generated more than 7 days ago', () => {
+    const [download, retry] = getActions({ ...baseExport, created_at: oldDate, files_generated_at: oldDate }, false)
+    expect(download.disabled).toBe(true)
+    expect(retry.disabled).toBe(false)
   })
 
   it('should show the default tooltip for an old export that is not finished', () => {

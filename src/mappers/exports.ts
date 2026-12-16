@@ -18,17 +18,15 @@ const mapExportsToRows = (
   const unknown = 'N/A'
   const { onDownload, onRetry } = callbacks
   list.forEach((elem) => {
-    const downloadExpired =
-      elem.request_job_status === JobStatus.FINISHED && !!elem.created_at && isDateBefore(elem.created_at, 7)
+    const filesDate = elem.files_generated_at ?? elem.created_at
+    const filesExpired = !!filesDate && isDateBefore(filesDate, 7)
+    const downloadExpired = elem.request_job_status === JobStatus.FINISHED && filesExpired
     const actions = [
       {
         title: downloadExpired ? 'Le téléchargement est disponible 7 jours uniquement' : 'Télécharger l’export',
         icon: Download,
         onClick: () => onDownload(elem.uuid, elem.target_name ?? elem.uuid, elem.output_format ?? ''),
-        disabled:
-          maintenanceIsActive ||
-          elem.request_job_status !== JobStatus.FINISHED ||
-          (elem.created_at && isDateBefore(elem.created_at, 7))
+        disabled: maintenanceIsActive || elem.request_job_status !== JobStatus.FINISHED || filesExpired
       },
       // the back-end only allows full admins to retry an export
       ...(canRetry
@@ -44,7 +42,7 @@ const mapExportsToRows = (
                 elem.request_job_status === JobStatus.LONG_PENDING ||
                 elem.request_job_status === JobStatus.PENDING ||
                 elem.request_job_status === JobStatus.STARTED ||
-                (elem.request_job_status === JobStatus.FINISHED && elem.created_at && !isDateBefore(elem.created_at, 7))
+                (elem.request_job_status === JobStatus.FINISHED && !filesExpired)
             }
           ]
         : [])

@@ -10,7 +10,7 @@ import { makeStyles } from 'tss-react/mui'
  *
  * @returns {Object} Object containing CSS classes for export request styling
  */
-const useStyles = makeStyles()(() => ({
+const useStyles = makeStyles()((theme) => ({
   selectedCohortGrid: {
     marginBottom: '3em'
   },
@@ -110,6 +110,80 @@ const useStyles = makeStyles()(() => ({
   notSelectedTable: {
     color: '#666',
     fontWeight: '700'
+  },
+
+  purposeFieldsGrid: {
+    marginTop: '20px'
+  },
+  whiteField: {
+    backgroundColor: 'white'
+  },
+  purposeMenuPaper: {
+    maxWidth: 700
+  },
+  purposeHelperText: {
+    backgroundColor: 'transparent',
+    margin: '4px 0 0'
+  },
+  projectLeaderOption: {
+    display: 'block !important'
+  },
+  purposeMenuItem: {
+    display: 'block',
+    whiteSpace: 'normal'
+  },
+  fieldLabelGrid: {
+    alignItems: 'center',
+    gap: '6px',
+    marginBottom: '4px'
+  },
+  cnilDefinitionGrid: {
+    backgroundColor: '#F5F5F5',
+    padding: '16px 16px 16px 20px',
+    gap: '20px',
+    flexWrap: 'nowrap',
+    alignItems: 'flex-start',
+    borderRadius: '4px'
+  },
+  cnilDefinitionIcon: {
+    marginTop: '2px'
+  },
+  cnilDefinitionText: {
+    flex: 1,
+    fontSize: '13px',
+    lineHeight: 1.6,
+    color: 'black'
+  },
+  cnilDefinitionButton: {
+    backgroundColor: 'transparent',
+    whiteSpace: 'nowrap',
+    fontSize: '13px',
+    fontWeight: 300,
+    color: 'black',
+    borderColor: theme.palette.primary.main
+  },
+  cnilDefinitionButtonIcon: {
+    fontSize: '16px !important'
+  },
+  researchProjectGrid: {
+    marginTop: '16px'
+  },
+  researchProjectTitle: {
+    fontWeight: 'bold'
+  },
+  projectTitleRow: {
+    alignItems: 'flex-end'
+  },
+  existingProjectGrid: {
+    paddingBottom: '12px'
+  },
+  existingProjectLink: {
+    fontWeight: 'bold'
+  },
+  projectDateGrid: {
+    alignItems: 'center',
+    gap: '12px',
+    flexWrap: 'nowrap'
   }
 }))
 
