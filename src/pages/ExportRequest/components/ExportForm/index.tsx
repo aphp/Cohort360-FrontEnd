@@ -577,11 +577,7 @@ const ExportForm: React.FC = () => {
               <IconButton
                 size="small"
                 onClick={() =>
-                  window.open(
-                    'https://id.pages.data.aphp.fr/isd/data-engineering/eds-central-database/latest/data_catalog/',
-                    '_blank',
-                    'noopener'
-                  )
+                  window.open('https://doc-central-database.eds.aphp.fr/latest/data_catalog/', '_blank', 'noopener')
                 }
               >
                 <InfoIcon data-testid="InfoIcon" />
