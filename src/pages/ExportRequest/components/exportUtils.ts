@@ -281,7 +281,7 @@ const fetchDocumentsCount = async (
         encounterStatus: encounterStatus.map((status) => status.id)
       })
     } else {
-      docResp = await fetchDocumentReference({ size: 0, _list: [cohortId] })
+      docResp = await fetchDocumentReference({ size: 0, _list: [cohortId], contentType })
     }
     const count = docResp.data.resourceType === 'Bundle' ? docResp.data.total : 0
 
@@ -363,7 +363,9 @@ export const fetchResourceCount2 = async (cohortId: string, resourceType: Resour
       [ResourceType.CONDITION]: fetchConditionCount,
       [ResourceType.PROCEDURE]: fetchProcedureCount,
       [ResourceType.CLAIM]: fetchClaimCount,
-      [ResourceType.DOCUMENTS]: fetchDocumentsCount,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      [ResourceType.DOCUMENTS]: (cohortId: string, filters: any) =>
+        fetchDocumentsCount(cohortId, filters, !fhirFilter?.filter),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       [ResourceType.MEDICATION_REQUEST]: (cohortId: string, filters: any) =>
         fetchMedicationCount(cohortId, ResourceType.MEDICATION_REQUEST, filters),
