@@ -45,6 +45,8 @@ import {
 import apiBackend from '../../services/apiBackend'
 import { AxiosError, AxiosResponse } from 'axios'
 import { ResourceType } from 'types/requestCriterias'
+import { setAllDocTypes } from 'utils/docTypesHelper'
+import { docTypesFixture } from '__tests__/data/docTypes'
 
 const optionsOf = () => fhirSearch.mock.calls[fhirSearch.mock.calls.length - 1][1] as string[]
 const resourceOf = () => fhirSearch.mock.calls[fhirSearch.mock.calls.length - 1][0] as string
@@ -286,5 +288,19 @@ describe('postFilters / patchFilters', () => {
       status: 400,
       data: { filter: ['Empty value for parameter `diagnosisType`'] }
     })
+  })
+})
+
+describe('fetchDocumentReference - référentiel des types de documents (#3943)', () => {
+  it('attend le référentiel avant de filtrer par type, pour ne pas perdre le chapitre parent', async () => {
+    setAllDocTypes({ chapters: [], docTypes: [] }) // référentiel pas encore chargé
+    vi.mocked(apiBackend.get).mockResolvedValueOnce({ data: docTypesFixture } as never)
+    try {
+      await fetchDocumentReference({ size: 0, _list: ['g1'], type: 'CR-TELECONS' } as never)
+      expect(apiBackend.get).toHaveBeenCalledWith('/cohort/doc-types/')
+      expect(optionsOf()).toContain('type=CR-TELECONS,CR-CONS')
+    } finally {
+      setAllDocTypes(docTypesFixture)
+    }
   })
 })

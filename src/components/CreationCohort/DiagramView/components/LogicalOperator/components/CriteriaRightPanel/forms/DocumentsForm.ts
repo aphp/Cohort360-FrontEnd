@@ -8,7 +8,7 @@ import {
 } from '../CriteriaForm/types'
 import { DocumentStatuses, FilterByDocumentStatus, SearchByTypes } from 'types/searchCriterias'
 import { getConfig } from 'config'
-import docTypes from 'assets/docTypes.json'
+import { getAllDocTypes } from 'utils/docTypesHelper'
 import { SourceType } from 'types/scope'
 import { hasSearchParam } from 'services/aphp/serviceFhirConfig'
 
@@ -103,7 +103,7 @@ export const form: () => CriteriaForm<DocumentDataType> = () => ({
           type: 'autocomplete',
           label: 'Types de documents',
           valueSetId: 'docTypesValueSetId',
-          valueSetData: docTypes.docTypes.map((docType) => ({
+          valueSetData: getAllDocTypes().docTypes.map((docType) => ({
             id: docType.code,
             label: docType.label,
             type: docType.type

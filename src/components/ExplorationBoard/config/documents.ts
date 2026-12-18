@@ -50,6 +50,7 @@ import {
 import { getExtension } from 'utils/fhir'
 import { linkElementWithEncounter } from 'utils/encounter'
 import { getDocTypeLabel } from '../../../utils/docTypesHelper'
+import { ensureDocTypesLoaded } from 'services/aphp/serviceDocTypes'
 
 const initSearchCriterias = (search: string): SearchCriterias<DocumentsFilters> => ({
   orderBy: {
@@ -152,7 +153,9 @@ const fetchDocumentsList = async (
 ): Promise<ExplorationResults<DocumentReference>> => {
   const [list, all] = await Promise.all([
     fetchDocumentReference(paramsWithInclude),
-    paramsFetchAll ? fetchDocumentReference(paramsFetchAll) : null
+    paramsFetchAll ? fetchDocumentReference(paramsFetchAll) : null,
+    // libellés de la colonne « Type de document » : en cas d'échec, on affiche les codes (repli existant)
+    ensureDocTypesLoaded().catch(() => undefined)
   ])
 
   const resources = getBundleResources(list)
