@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Fragment, PropsWithChildren } from 'react'
 
-import { Autocomplete, CircularProgress, Grid, TextField, Typography } from '@mui/material'
+import { Autocomplete, CircularProgress, Grid, TextField, Tooltip, Typography } from '@mui/material'
+import InfoIcon from '@mui/icons-material/Info'
 
 import { RequestType, User } from 'types'
 
@@ -12,6 +13,8 @@ import { Direction, Order, OrderBy } from 'types/searchCriterias'
 
 const ERROR_TITLE = 'error_title'
 const ERROR_USER_SHARE_LIST = 'error_user_share_list'
+const USER_SEARCH_HELP =
+  "Saisissez l'identifiant APH, le nom de famille ou l'adresse e-mail complets de la personne. Une saisie partielle ne renvoie aucun résultat."
 
 const orderDefault: OrderBy = { orderBy: Order.LASTNAME, orderDirection: Direction.ASC }
 
@@ -99,7 +102,12 @@ const RequestShareForm: React.FC<PropsWithChildren<RequestShareFormProps>> = (
       </Grid>
 
       <Grid container sx={{ flexDirection: 'column' }}>
-        <Typography variant="h3">Utilisateur à qui partager la requête:</Typography>
+        <Grid container sx={{ alignItems: 'center', gap: 0.5 }}>
+          <Typography variant="h3">Utilisateur à qui partager la requête:</Typography>
+          <Tooltip title={USER_SEARCH_HELP}>
+            <InfoIcon data-testid="InfoIcon" fontSize="small" color="primary" />
+          </Tooltip>
+        </Grid>
         <div style={{ display: 'flex', flexDirection: 'column', margin: '1em 0 0 0' }}>
           <Autocomplete
             noOptionsText="Rechercher un utilisateur"
