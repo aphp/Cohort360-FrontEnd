@@ -244,7 +244,12 @@ const fetchImagingCount = async (cohortId: string, imagingFilters?: SearchCriter
   }
 }
 
-const fetchDocumentsCount = async (cohortId: string, documentsFilters?: SearchCriterias<DocumentsFilters>) => {
+const fetchDocumentsCount = async (
+  cohortId: string,
+  documentsFilters?: SearchCriterias<DocumentsFilters>,
+  onlyTextDocuments = false
+) => {
+  const contentType = onlyTextDocuments ? 'text/plain' : undefined
   try {
     let docResp
     if (documentsFilters && documentsFilters !== null) {
@@ -269,13 +274,14 @@ const fetchDocumentsCount = async (cohortId: string, documentsFilters?: SearchCr
         'encounter-identifier': nda,
         'patient-identifier': ipp,
         excludeImportedDocuments,
+        contentType,
         minDate: durationRange[0] ?? '',
         maxDate: durationRange[1] ?? '',
         executiveUnits: executiveUnits.map((unit) => unit.id),
         encounterStatus: encounterStatus.map((status) => status.id)
       })
     } else {
-      docResp = await fetchDocumentReference({ size: 0, _list: [cohortId] })
+      docResp = await fetchDocumentReference({ size: 0, _list: [cohortId], contentType })
     }
     const count = docResp.data.resourceType === 'Bundle' ? docResp.data.total : 0
 
@@ -357,7 +363,9 @@ export const fetchResourceCount2 = async (cohortId: string, resourceType: Resour
       [ResourceType.CONDITION]: fetchConditionCount,
       [ResourceType.PROCEDURE]: fetchProcedureCount,
       [ResourceType.CLAIM]: fetchClaimCount,
-      [ResourceType.DOCUMENTS]: fetchDocumentsCount,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      [ResourceType.DOCUMENTS]: (cohortId: string, filters: any) =>
+        fetchDocumentsCount(cohortId, filters, !fhirFilter?.filter),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       [ResourceType.MEDICATION_REQUEST]: (cohortId: string, filters: any) =>
         fetchMedicationCount(cohortId, ResourceType.MEDICATION_REQUEST, filters),

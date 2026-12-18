@@ -545,6 +545,13 @@ const ExportTable: React.FC<ExportTableProps> = ({
           </Grid>
         </Grid>
       )}
+      {count === 0 && exportTableResourceType === ResourceType.DOCUMENTS && (
+        <Grid marginTop={'1em'}>
+          <Typography color={'#888'} fontSize={12}>
+            Aucun document exportable pour cette cohorte : cette table ne peut pas être sélectionnée.
+          </Typography>
+        </Grid>
+      )}
       {count !== null &&
         (exportTableResourceType === ResourceType.DOCUMENTS ? count > 5000 : count > limit) &&
         tableSetting?.isChecked && (
