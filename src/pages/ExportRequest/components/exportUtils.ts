@@ -244,7 +244,12 @@ const fetchImagingCount = async (cohortId: string, imagingFilters?: SearchCriter
   }
 }
 
-const fetchDocumentsCount = async (cohortId: string, documentsFilters?: SearchCriterias<DocumentsFilters>) => {
+const fetchDocumentsCount = async (
+  cohortId: string,
+  documentsFilters?: SearchCriterias<DocumentsFilters>,
+  onlyTextDocuments = false
+) => {
+  const contentType = onlyTextDocuments ? 'text/plain' : undefined
   try {
     let docResp
     if (documentsFilters && documentsFilters !== null) {
@@ -269,6 +274,7 @@ const fetchDocumentsCount = async (cohortId: string, documentsFilters?: SearchCr
         'encounter-identifier': nda,
         'patient-identifier': ipp,
         excludeImportedDocuments,
+        contentType,
         minDate: durationRange[0] ?? '',
         maxDate: durationRange[1] ?? '',
         executiveUnits: executiveUnits.map((unit) => unit.id),
