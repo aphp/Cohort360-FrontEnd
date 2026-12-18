@@ -9,7 +9,7 @@ import ExecutiveUnits from 'components/ui/Inputs/ExecutiveUnits'
 import { SourceType } from 'types/scope'
 import TextInput from 'components/ui/Inputs/Text'
 import MultiSelect from 'components/ui/Inputs/MultiSelect'
-import allDocTypesList from 'assets/docTypes.json'
+import useDocTypes from 'hooks/useDocTypes'
 import DocTypes from 'components/ui/Inputs/DocTypes'
 import { AdditionalInfo } from 'types/exploration'
 import { Box, Typography } from '@mui/material'
@@ -57,6 +57,8 @@ const docStatusesList = [
 const ExplorationFilters = ({ filters, infos, onChange, onError, hasChanged }: ExplorationFiltersProps) => {
   const aremSource = getConfig().features.condition.filters?.sources.arem
   const orbisSource = getConfig().features.condition.filters?.sources.orbis
+  // Chargé en arrière-plan : le champ « Type de documents » reste désactivé tant que le référentiel n'est pas là
+  const { status: docTypesStatus, docTypes } = useDocTypes()
   const {
     control,
     handleSubmit,
@@ -147,7 +149,12 @@ const ExplorationFilters = ({ filters, infos, onChange, onError, hasChanged }: E
         />
       ),
       [FilterKeys.DOC_TYPES]: ({ field }) => (
-        <DocTypes {...field} options={allDocTypesList.docTypes} label="Type de documents :" />
+        <DocTypes
+          {...field}
+          options={docTypes.docTypes}
+          disabled={docTypesStatus !== 'loaded'}
+          label={docTypesStatus === 'error' ? 'Type de documents : (indisponible)' : 'Type de documents :'}
+        />
       ),
       [FilterKeys.PRESCRIPTION_TYPES]: ({ field }) =>
         field.value ? (
@@ -216,7 +223,7 @@ const ExplorationFilters = ({ filters, infos, onChange, onError, hasChanged }: E
         />
       )
     }),
-    [infos, onError, sourceOptions]
+    [infos, onError, sourceOptions, docTypes, docTypesStatus]
   )
 
   return (

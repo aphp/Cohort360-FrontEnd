@@ -20,7 +20,7 @@ import { Hierarchy } from 'types/hierarchy'
 import { ScopeElement } from 'types/scope'
 import { Tooltip, Typography } from '@mui/material'
 import { Comparators } from 'types/requestCriterias'
-import allDocTypes from 'assets/docTypes.json'
+import { getAllDocTypes } from 'utils/docTypesHelper'
 import moment from 'moment'
 import { getDurationRangeLabel } from 'utils/age'
 import { getConfig } from 'config'
@@ -82,6 +82,7 @@ const getSearchDocumentLabel = (value: string, searchBy: string | null) => {
 }
 
 const getDocumentTypesLabel = (values: string[]) => {
+  const allDocTypes = getAllDocTypes()
   const typeGroups = allDocTypes.docTypes.reduce(
     (acc, docType) => {
       acc[docType.type] = acc[docType.type] ? [...acc[docType.type], docType.code] : [docType.code]

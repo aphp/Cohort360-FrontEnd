@@ -16,6 +16,7 @@ import {
 } from 'types'
 
 import { addParentCodesToDocTypes } from 'utils/docTypesHelper'
+import { ensureDocTypesLoaded } from 'services/aphp/serviceDocTypes'
 import { ExportList } from 'types/export'
 
 import { AxiosError, AxiosResponse } from 'axios'
@@ -405,6 +406,8 @@ export const fetchDocumentReference = async (
   if (offset) options = [...options, `_offset=${offset}`]
   if (_sort) options = [...options, `_sort=${sortPrefix}${_sort}`]
   if (type) {
+    // Sans référentiel, les chapitres parents seraient perdus sans erreur (cf. #3943) : on l'attend
+    await ensureDocTypesLoaded()
     const typeCodes = type.split(',') // Ajouter les codes parents aux codes de docTypes
     const typeCodesWithParents = addParentCodesToDocTypes(typeCodes)
     options = [...options, `${DocumentsParamsKeys.DOC_TYPES}=${typeCodesWithParents.join(',')}`]
