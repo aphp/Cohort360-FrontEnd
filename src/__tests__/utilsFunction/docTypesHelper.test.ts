@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { getParentCodeFromDocType, addParentCodesToDocTypes, getDocTypeLabel } from 'utils/docTypesHelper'
-import allDocTypes from 'assets/docTypes.json'
+import { getParentCodeFromDocType, addParentCodesToDocTypes, getDocTypeLabel, getAllDocTypes } from 'utils/docTypesHelper'
 
-// On s'appuie sur des entrées réelles du référentiel docTypes.json pour éviter
+const allDocTypes = getAllDocTypes()
+
+// On s'appuie sur des entrées réelles du référentiel chargé dans setup.ts pour éviter
 // des assertions fragiles: on récupère dynamiquement un couple docType/chapitre valide.
 const sampleDocType = allDocTypes.docTypes[0]
 const sampleChapter = allDocTypes.chapters.find((ch) => ch.display === sampleDocType.type)!

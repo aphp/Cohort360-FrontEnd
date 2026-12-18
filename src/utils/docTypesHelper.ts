@@ -1,4 +1,26 @@
-import allDocTypes from 'assets/docTypes.json'
+import type { SimpleCodeType } from 'types'
+
+export type DocTypesChapter = { code: string; display: string }
+
+/**
+ * Référentiel des types de documents servi par le back (GET /cohort/doc-types/), seule source de la liste.
+ * Les types (docTypes) sont rattachés à leur chapitre par le libellé du chapitre (docType.type === chapter.display).
+ */
+export type DocTypesReferential = { chapters: DocTypesChapter[]; docTypes: SimpleCodeType[] }
+
+let allDocTypes: DocTypesReferential = { chapters: [], docTypes: [] }
+
+/**
+ * Retourne le référentiel des types de documents chargé par loadDocTypes (services/aphp/serviceDocTypes)
+ * (vide tant qu'il n'est pas chargé : PrivateRoute le charge avant d'afficher l'application)
+ */
+export const getAllDocTypes = (): DocTypesReferential => allDocTypes
+
+export const setAllDocTypes = (docTypes: DocTypesReferential) => {
+  allDocTypes = docTypes
+}
+
+export const isDocTypesLoaded = (): boolean => allDocTypes.docTypes.length > 0
 
 /**
  * Récupère le code parent (chapitre) à partir du type d'un docType

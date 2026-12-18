@@ -36,7 +36,8 @@ import {
   MaternityFormFilters,
   FormNames
 } from 'types/searchCriterias'
-import allDocTypesList from 'assets/docTypes.json'
+import { getAllDocTypes } from 'utils/docTypesHelper'
+import { ensureDocTypesLoaded } from 'services/aphp/serviceDocTypes'
 import {
   convertDurationToString,
   convertDurationToTimestamp,
@@ -158,6 +159,9 @@ const mapDocumentsFromRequestParams = async (parameters: URLSearchParams, onlyPd
   let docTypes: SimpleCodeType[] = []
   let docStatuses: LabelObject[] = []
   if (docTypesParams) {
+    // Sans référentiel, les types du filtre sauvegardé seraient perdus : on l'attend (échec = erreur visible)
+    await ensureDocTypesLoaded()
+    const allDocTypesList = getAllDocTypes()
     docTypes = decodeURIComponent(docTypesParams)
       ?.split(',')
       ?.map((code) => {
