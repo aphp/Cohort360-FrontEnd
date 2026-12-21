@@ -138,7 +138,7 @@ const ExportTable: React.FC<ExportTableProps> = ({
 
   const onDisableSelectedTable = () => {
     if (exportTable.name === 'Patient') return true
-    if (count === 0) return true
+    if (count === 0 && !tableSetting?.fhirFilter) return true
     if (oneFile && !isCompatibleTable(exportTable.name)) return true
     return false
   }
@@ -543,6 +543,15 @@ const ExportTable: React.FC<ExportTableProps> = ({
               </IconButton>
             </Grid>
           </Grid>
+        </Grid>
+      )}
+      {count === 0 && exportTableResourceType === ResourceType.DOCUMENTS && (
+        <Grid marginTop={'1em'}>
+          <Typography color={'#888'} fontSize={12}>
+            {tableSetting?.fhirFilter
+              ? 'Le filtre sélectionné ne renvoie aucun document : modifiez le filtre ou désélectionnez la table.'
+              : 'Aucun document exportable pour cette cohorte : cette table ne peut pas être sélectionnée.'}
+          </Typography>
         </Grid>
       )}
       {count !== null &&

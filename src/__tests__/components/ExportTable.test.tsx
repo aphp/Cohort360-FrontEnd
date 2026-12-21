@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { AppConfig, getConfig } from 'config'
 import { TableInfo, TableSetting } from 'types/export'
 import { Cohort } from 'types'
+import { ResourceType } from 'types/requestCriterias'
 
 // Mocks des dépendances lourdes (services, utils de count, store)
 vi.mock('pages/ExportRequest/components/exportUtils', () => ({
@@ -28,6 +29,7 @@ vi.mock('state/warningDialog', () => ({
 }))
 
 import ExportTable from 'pages/ExportRequest/components/ExportTable'
+import { fetchResourceCount2, getResourceType } from 'pages/ExportRequest/components/exportUtils'
 
 const tableInfo: TableInfo = {
   name: 'person',
@@ -111,5 +113,52 @@ describe('ExportTable', () => {
     await screen.findAllByText('Patient')
     expect(screen.queryByText(/patient__identifier/)).not.toBeInTheDocument()
   })
+})
 
+describe('ExportTable - table Documents avec un compteur à 0', () => {
+  const docTable: TableInfo = { ...tableInfo, name: 'note', fhirResourceName: 'DocumentReference' }
+  const docSetting = { ...tableSetting, tableName: 'note' } as TableSetting
+  const docFilter = {
+    uuid: 'f1',
+    owner: 'user-1',
+    deleted: null,
+    deleted_by_cascade: false,
+    created_at: '',
+    modified_at: '',
+    fhir_resource: 'DocumentReference',
+    fhir_version: '',
+    query_version: '',
+    name: 'Mon filtre',
+    filter: 'type=xxx',
+    auto_generated: false
+  }
+
+  beforeEach(() => {
+    vi.mocked(getResourceType).mockReturnValue(ResourceType.DOCUMENTS)
+    vi.mocked(fetchResourceCount2).mockResolvedValue(0)
+  })
+
+  afterEach(() => {
+    vi.mocked(getResourceType).mockReturnValue('Patient' as ResourceType)
+    vi.mocked(fetchResourceCount2).mockResolvedValue(42)
+  })
+
+  it('sans filtre : grise la case et indique que la cohorte ne contient aucun document', async () => {
+    const { container } = renderTable({ exportTable: docTable, exportTableSettings: docSetting })
+
+    expect(await screen.findByText(/Aucun document exportable pour cette cohorte/)).toBeInTheDocument()
+    expect(screen.queryByText(/Le filtre sélectionné ne renvoie aucun document/)).not.toBeInTheDocument()
+    expect(container.querySelector('#note_selectTable')).toBeDisabled()
+  })
+
+  it('avec filtre : laisse la case active et indique que le filtre ne renvoie aucun document', async () => {
+    const { container } = renderTable({
+      exportTable: docTable,
+      exportTableSettings: { ...docSetting, fhirFilter: docFilter }
+    })
+
+    expect(await screen.findByText(/Le filtre sélectionné ne renvoie aucun document/)).toBeInTheDocument()
+    expect(screen.queryByText(/Aucun document exportable pour cette cohorte/)).not.toBeInTheDocument()
+    expect(container.querySelector('#note_selectTable')).toBeEnabled()
+  })
 })

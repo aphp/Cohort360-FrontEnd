@@ -36,12 +36,13 @@ vi.mock('config', async (importOriginal) => {
   }
 })
 
-import { fetchObservation, fetchPatient } from 'services/aphp/callApi'
+import { fetchDocumentReference, fetchObservation, fetchPatient } from 'services/aphp/callApi'
 import { mapRequestParamsToSearchCriteria } from 'mappers/filters'
 import { fetchResourceCount2 } from 'pages/ExportRequest/components/exportUtils'
 
 const mockFetchPatient = vi.mocked(fetchPatient)
 const mockFetchObservation = vi.mocked(fetchObservation)
+const mockFetchDocumentReference = vi.mocked(fetchDocumentReference)
 const mockMapRequestParams = vi.mocked(mapRequestParamsToSearchCriteria)
 
 beforeEach(() => {
@@ -77,11 +78,7 @@ describe('exportUtils.getExportTableLabel', () => {
 
 describe('exportUtils.sortTables', () => {
   it('place la table Patient en premier puis trie alphabétiquement', () => {
-    const tables = [
-      { name: 'condition' },
-      { name: 'Patient' },
-      { name: 'aaa' }
-    ] as TableInfo[]
+    const tables = [{ name: 'condition' }, { name: 'Patient' }, { name: 'aaa' }] as TableInfo[]
     const sorted = sortTables(tables)
     expect(sorted.map((t) => t.name)).toEqual(['Patient', 'aaa', 'condition'])
   })
@@ -151,5 +148,47 @@ describe('exportUtils.fetchResourceCount2 - OBSERVATION', () => {
     expect(mockFetchObservation).toHaveBeenCalledWith(
       expect.objectContaining({ minValidationDate: '', maxValidationDate: '' })
     )
+  })
+})
+
+describe('exportUtils.fetchResourceCount2 - DOCUMENTS', () => {
+  const documentsCriteria = {
+    searchBy: '_text',
+    searchInput: '',
+    orderBy: {},
+    filters: {
+      nda: '',
+      ipp: '',
+      durationRange: [null, null],
+      executiveUnits: [],
+      encounterStatus: [],
+      docTypes: [],
+      docStatuses: [],
+      excludeImportedDocuments: true
+    }
+  } as never
+
+  beforeEach(() => {
+    mockFetchDocumentReference.mockReset()
+    mockFetchDocumentReference.mockResolvedValue({ data: { resourceType: 'Bundle', total: 0 } } as never)
+  })
+
+  it('compte uniquement les documents texte sans filtre utilisateur', async () => {
+    mockMapRequestParams.mockResolvedValueOnce(documentsCriteria)
+
+    const count = await fetchResourceCount2('cohort-1', ResourceType.DOCUMENTS)
+
+    expect(count).toBe(0)
+    expect(mockFetchDocumentReference).toHaveBeenCalledWith(
+      expect.objectContaining({ _list: ['cohort-1'], contentType: 'text/plain' })
+    )
+  })
+
+  it('garde le filtre utilisateur tel quel, sans filtrer sur le format', async () => {
+    mockMapRequestParams.mockResolvedValueOnce(documentsCriteria)
+
+    await fetchResourceCount2('cohort-1', ResourceType.DOCUMENTS, { filter: 'type=CRH' })
+
+    expect(mockFetchDocumentReference).toHaveBeenCalledWith(expect.objectContaining({ contentType: undefined }))
   })
 })

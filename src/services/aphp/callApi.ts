@@ -332,6 +332,7 @@ type fetchDocumentReferenceProps = {
   'encounter-identifier'?: string
   onlyPdfAvailable?: boolean
   excludeImportedDocuments?: boolean
+  contentType?: string
   'patient-identifier'?: string
   facet?: ('class' | 'visit-year-month-gender-facet')[]
   uniqueFacet?: 'subject'[]
@@ -374,6 +375,7 @@ export const fetchDocumentReference = async (
     encounter,
     onlyPdfAvailable,
     excludeImportedDocuments = true,
+    contentType,
     minDate,
     maxDate,
     executiveUnits,
@@ -435,6 +437,7 @@ export const fetchDocumentReference = async (
   if (encounter) options = [...options, `encounter=${encounter}`]
   if (encounterIdentifier) options = [...options, `${DocumentsParamsKeys.NDA}=${encounterIdentifier}`]
   if (onlyPdfAvailable) options = [...options, `contenttype=${encodeURIComponent('application/pdf')}`]
+  if (contentType) options = [...options, `contenttype=${encodeURIComponent(contentType)}`]
   if (minDate) options = [...options, `${DocumentsParamsKeys.DATE}=ge${minDate}`]
   if (maxDate) options = [...options, `${DocumentsParamsKeys.DATE}=le${maxDate}`]
   if (executiveUnits && executiveUnits.length > 0)
