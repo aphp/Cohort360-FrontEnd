@@ -2,6 +2,11 @@ import { expect, afterEach } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import * as matchers from '@testing-library/jest-dom/matchers'
 import '@testing-library/jest-dom/vitest'
+import { setAllDocTypes } from 'utils/docTypesHelper'
+import { docTypesFixture } from './data/docTypes'
+
+// référentiel des types de documents préchargé pour les tests
+setAllDocTypes(docTypesFixture)
 
 // ajoute les méthodes react-testing-library à Vitest pour l'autocompletion
 expect.extend(matchers)

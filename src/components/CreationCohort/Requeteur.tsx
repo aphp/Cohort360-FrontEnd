@@ -29,6 +29,8 @@ import { setCriteriaData } from 'state/criteria'
 import { AppConfig } from 'config'
 import { initValueSets, updateCache } from 'state/valueSets'
 import { initQuestionnairesFormData } from 'state/questionnairesFormData'
+import { setMessage } from 'state/message'
+import { ensureDocTypesLoaded } from 'services/aphp/serviceDocTypes'
 import { accessType } from 'types/scope'
 
 const Requeteur = () => {
@@ -198,6 +200,18 @@ const Requeteur = () => {
           }
         }
         if (!valueSets.loading && !valueSets.loaded) {
+          try {
+            // Les options « Types de documents » du critère documents sont construites à partir du référentiel
+            await ensureDocTypesLoaded()
+          } catch {
+            // Non bloquant : seul le critère documents est privé de ses types, le reste du requêteur fonctionne
+            dispatch(
+              setMessage({
+                type: 'warning',
+                content: 'Les types de documents n’ont pas pu être chargés : le critère Documents est incomplet.'
+              })
+            )
+          }
           await dispatch(initValueSets(criteriaList())).unwrap()
         }
       } finally {
