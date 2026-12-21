@@ -11,8 +11,8 @@ export type DocTypesReferential = { chapters: DocTypesChapter[]; docTypes: Simpl
 let allDocTypes: DocTypesReferential = { chapters: [], docTypes: [] }
 
 /**
- * Retourne le référentiel des types de documents chargé par loadDocTypes (services/aphp/serviceDocTypes)
- * (vide tant qu'il n'est pas chargé : PrivateRoute le charge avant d'afficher l'application)
+ * Retourne le référentiel des types de documents chargé par loadDocTypes (services/aphp/serviceDocTypes),
+ * vide tant qu'il n'est pas chargé
  */
 export const getAllDocTypes = (): DocTypesReferential => allDocTypes
 
