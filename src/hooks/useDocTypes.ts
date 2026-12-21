@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { ensureDocTypesLoaded, getDocTypesStatus, subscribeDocTypes } from 'services/aphp/serviceDocTypes'
 import { getAllDocTypes } from 'utils/docTypesHelper'
 
@@ -9,15 +9,12 @@ import { getAllDocTypes } from 'utils/docTypesHelper'
 const useDocTypes = () => {
   const status = useSyncExternalStore(subscribeDocTypes, getDocTypesStatus)
 
-  const retry = useCallback(() => {
-    ensureDocTypesLoaded().catch(() => undefined) // l'erreur est déjà tracée et exposée par le status
-  }, [])
-
   useEffect(() => {
-    if (status === 'idle') retry()
-  }, [status, retry])
+    // l'erreur éventuelle est déjà tracée et exposée par le status
+    if (status === 'idle') ensureDocTypesLoaded().catch(() => undefined)
+  }, [status])
 
-  return { status, docTypes: getAllDocTypes(), retry }
+  return { status, docTypes: getAllDocTypes() }
 }
 
 export default useDocTypes
