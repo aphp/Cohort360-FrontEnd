@@ -7,9 +7,14 @@ import Markdown from 'react-markdown'
 import services from 'services/aphp'
 import { useAppDispatch, useAppSelector } from 'state'
 import { updateMaintenance } from 'state/me'
+import UserMenu from 'views/Onboarding/UserMenu'
 import useStyles from './styles'
 
-const Maintenance = () => {
+type MaintenanceProps = {
+  showUserMenu?: boolean
+}
+
+const Maintenance = ({ showUserMenu = false }: MaintenanceProps) => {
   const { classes } = useStyles()
   const dispatch = useAppDispatch()
   const maintenance = useAppSelector((state) => state.me?.maintenance)
@@ -33,6 +38,7 @@ const Maintenance = () => {
         <Link className={classes.logo} aria-label="Cohort360">
           <img src={cohortLogo} alt="Cohort360 logo" style={{ height: 50 }} />
         </Link>
+        {showUserMenu && <UserMenu />}
       </Box>
       <Box className={classes.contentWrapper}>
         <Typography className={classes.title}>Cohort360 est temporairement indisponible</Typography>

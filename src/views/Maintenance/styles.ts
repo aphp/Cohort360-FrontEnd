@@ -19,6 +19,8 @@ const useStyles = makeStyles()((theme: Theme) => ({
     backgroundColor: '#FFFFFF',
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingRight: 'clamp(16px, 8vw, 170px)',
     borderBottom: '1px solid rgba(31, 54, 99, 0.08)'
   },
   logo: {

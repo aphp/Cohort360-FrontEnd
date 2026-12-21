@@ -37,6 +37,7 @@ import useOnboardingEnabled from 'hooks/onboarding/useOnboardingEnabled'
 import useOnboardingStatus from 'hooks/onboarding/useOnboardingStatus'
 import { updateConfigFromFhirMetadata } from 'services/aphp/serviceFhirConfig'
 import { isAccessTokenValid } from 'utils/tokens'
+import Maintenance from 'views/Maintenance'
 import { ONBOARDING_ROUTE } from 'views/Onboarding/route'
 import { useAppSelector } from '../../state'
 
@@ -83,6 +84,7 @@ declare const window: any
  */
 const PrivateRoute: React.FC = () => {
   const me = useAppSelector((state) => state.me)
+  const partialMaintenanceActive = me?.maintenance?.active === true && me.maintenance.type === 'partial'
   const appConfig = useContext(AppConfig)
   const location = useLocation()
   const hasValidToken = isAccessTokenValid()
@@ -177,9 +179,11 @@ const PrivateRoute: React.FC = () => {
         <CircularProgress />
       </Box>
     )
-  } else if (onboardingStatus?.onboarding_completed_at == null && !location.pathname.startsWith(ONBOARDING_ROUTE)) {
+  } else if (onboardingStatus?.onboarding_completed_at == null) {
+    if (partialMaintenanceActive) return <Maintenance showUserMenu />
     // Status confirmed and onboarding not completed: gate the app behind the journey
-    return <Navigate to={ONBOARDING_ROUTE} replace />
+    if (!location.pathname.startsWith(ONBOARDING_ROUTE)) return <Navigate to={ONBOARDING_ROUTE} replace />
+    return <Outlet />
   } else {
     // User is authenticated, render the protected route content
     return <Outlet />

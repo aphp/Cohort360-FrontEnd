@@ -31,6 +31,14 @@ vi.mock('lodash', () => ({
   throttle: (callback: () => void) => callback
 }))
 
+vi.mock('views/Maintenance', () => ({
+  default: ({ showUserMenu }: { showUserMenu?: boolean }) => (
+    <div>
+      maintenance page{showUserMenu && <span>user menu</span>}
+    </div>
+  )
+}))
+
 import { AppConfig, type AppConfig as AppConfigType } from 'config'
 import { ACCESS_TOKEN } from 'constants.js'
 import type { OnboardingStatus } from 'services/aphp/serviceOnboarding'
@@ -129,6 +137,43 @@ describe('PrivateRoute', () => {
     setStatus(completedStatus)
     renderPrivateRoute()
     expect(screen.getByText('private content')).toBeInTheDocument()
+  })
+
+  const partialMaintenance = { active: true, type: 'partial', message: '' }
+
+  it("affiche l'écran de maintenance à la place de l'onboarding pendant une maintenance partielle", () => {
+    setValidToken()
+    setMe({ id: 'user-1', maintenance: partialMaintenance })
+    setStatus(pendingStatus)
+    renderPrivateRoute()
+    expect(screen.getByText('maintenance page')).toBeInTheDocument()
+    expect(screen.getByText('user menu')).toBeInTheDocument()
+    expect(screen.queryByText('onboarding page')).not.toBeInTheDocument()
+    expect(screen.queryByText('private content')).not.toBeInTheDocument()
+  })
+
+  it("bloque aussi l'onboarding d'un utilisateur exempté pendant une maintenance partielle", () => {
+    setValidToken()
+    setMe({ id: 'user-1', maintenance: partialMaintenance, maintenanceExempted: true })
+    setStatus(pendingStatus)
+    renderPrivateRoute()
+    expect(screen.getByText('maintenance page')).toBeInTheDocument()
+  })
+
+  it('laisse passer un utilisateur onboardé pendant une maintenance partielle', () => {
+    setValidToken()
+    setMe({ id: 'user-1', maintenance: partialMaintenance })
+    setStatus(completedStatus)
+    renderPrivateRoute()
+    expect(screen.getByText('private content')).toBeInTheDocument()
+  })
+
+  it("redirige de nouveau vers l'onboarding quand la maintenance partielle est terminée", () => {
+    setValidToken()
+    setMe({ id: 'user-1', maintenance: { ...partialMaintenance, active: false } })
+    setStatus(pendingStatus)
+    renderPrivateRoute()
+    expect(screen.getByText('onboarding page')).toBeInTheDocument()
   })
 
   it('ne déclenche la lecture du statut que lorsque la session est authentifiée', () => {
