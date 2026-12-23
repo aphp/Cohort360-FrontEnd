@@ -216,7 +216,7 @@ const AutoLogoutContainer = () => {
    * - Cleanup on component unmount or dependency changes
    *
    * Dependencies:
-   * - me: User authentication state
+   * - me?.id: Connected user, not the whole `me`: each maintenance message rebuilds it and would restart the timers
    * - appConfig.system.refreshTokenInterval: Token refresh frequency
    */
   useEffect(() => {
@@ -228,7 +228,7 @@ const AutoLogoutContainer = () => {
       clearInterval(interval)
       pause()
     }
-  }, [me, appConfig.system.refreshTokenInterval])
+  }, [me?.id, appConfig.system.refreshTokenInterval])
 
   // Don't render the component if user is not authenticated
   if (!me) return <></>

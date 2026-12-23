@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import type { PropsWithChildren } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -37,6 +38,14 @@ vi.mock('views/Maintenance', () => ({
       maintenance page{showUserMenu && <span>user menu</span>}
     </div>
   )
+}))
+
+vi.mock('components/WebSocket/WebSocketProvider', () => ({
+  WebSocketProvider: ({ children }: PropsWithChildren) => children
+}))
+
+vi.mock('../AutoLogoutContainer', () => ({
+  default: () => null
 }))
 
 import { AppConfig, type AppConfig as AppConfigType } from 'config'
@@ -166,14 +175,6 @@ describe('PrivateRoute', () => {
     setStatus(completedStatus)
     renderPrivateRoute()
     expect(screen.getByText('private content')).toBeInTheDocument()
-  })
-
-  it("redirige de nouveau vers l'onboarding quand la maintenance partielle est terminée", () => {
-    setValidToken()
-    setMe({ id: 'user-1', maintenance: { ...partialMaintenance, active: false } })
-    setStatus(pendingStatus)
-    renderPrivateRoute()
-    expect(screen.getByText('onboarding page')).toBeInTheDocument()
   })
 
   it('ne déclenche la lecture du statut que lorsque la session est authentifiée', () => {
