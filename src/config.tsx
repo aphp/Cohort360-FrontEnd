@@ -3,6 +3,7 @@ import { Root } from 'react-dom/client'
 import * as R from 'ramda'
 import { CONFIG_URL } from 'constants.js'
 import { LabelObject } from 'types/searchCriterias'
+import type { TelemetryConfig } from 'utils/telemetry'
 
 type DeepPartial<T> = {
   [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P]
@@ -224,6 +225,7 @@ export type AppConfig = {
     mailSupport?: string
     mailDataProtection: string
     urlDoc?: string
+    sentry: TelemetryConfig
   }
 }
 
@@ -452,7 +454,8 @@ let config: AppConfig = {
     codeDisplayJWT: 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a,Enter',
     jToolUsers: [],
     userTrackingBlacklist: [],
-    mailDataProtection: 'protection.donnees.dsi@aphp.fr'
+    mailDataProtection: 'protection.donnees.dsi@aphp.fr',
+    sentry: { dsn: '', environment: '', release: '', tracesSampleRate: 0 }
   }
 }
 
