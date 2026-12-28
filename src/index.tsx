@@ -19,7 +19,10 @@ await initConfig(root, () => (
 
 const { sentry, backendUrl } = getConfig().system
 if (sentry.dsn) {
-  import('utils/telemetry')
-    .then(({ startTelemetry }) => startTelemetry(sentry, backendUrl))
-    .catch((error) => console.error('Error while starting telemetry', error))
+  try {
+    const { startTelemetry } = await import('utils/telemetry')
+    startTelemetry(sentry, backendUrl)
+  } catch (error) {
+    console.error('Error while starting telemetry', error)
+  }
 }
